@@ -12,14 +12,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { bodyWeightOn } from '../../db/body';
 import { getStore, settings } from '../../lib/boot';
 import { live, muscleLoads, today } from '../../lib/data';
-import { findSet } from '../../lib/editor';
 import { recordName } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { useResource } from '../../lib/live';
 import { useFormat, useWorkout } from '../../lib/use';
 import { supersetsOf } from './add';
 import { KeypadDock, RestDock } from './Docks';
-import { editor, liveRecords } from './editor';
+import { editor, tickSet } from './editor';
 import { ExerciseSection, type Actions, type ViewHandle } from './ExerciseSection';
 import { Sheets, type Ask } from './Sheets';
 
@@ -54,12 +53,10 @@ function Logger({ session, failed }: { session: Session; failed: boolean }) {
       place: (id, v) => void (v ? rows.current.set(id, v) : rows.current.delete(id)),
       cell: editor.open,
       tick(id) {
-        if (editor.tick(id) !== 'logged') return;
-        const now = live.get().session;
-        const hit = findSet(now, id);
-        const kind = now && hit && settings.get().livePrBanner ? liveRecords(hit.exercise, now, bodyWeightKg).get(id) : undefined;
-        if (hit && kind) setRecord({ kind, name: hit.exercise.name, at: Date.now() });
-        void (kind ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+        const { logged, record: broke } = tickSet(id, bodyWeightKg);
+        if (!logged) return;
+        if (broke) setRecord({ ...broke, at: Date.now() });
+        void (broke ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success) : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
       },
       mark: (setId) => question({ kind: 'mark', setId }),
       remove(setId) {

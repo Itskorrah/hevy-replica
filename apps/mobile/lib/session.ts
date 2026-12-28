@@ -19,14 +19,16 @@ export interface Live {
 export function sessionStore(open: () => Store) {
   let live: Live | null = null;
   const listeners = new Set<() => void>();
+  let trace: ((step: 'before' | 'after', session: Session | null, saved: string | null) => void) | undefined;
   const get = (): Live => (live ??= { session: loadSession(open()), failed: false });
   const show = (next: Live) => {
     live = next;
     listeners.forEach((l) => l());
   };
   /** Runs the write, then shows its result. When it fails, the screen keeps what is really stored. */
-  const store = (write: () => void, session: Session | null): boolean => {
+  const store = (write: () => void, session: Session | null, saved: string | null = null): boolean => {
     try {
+      trace?.('before', session, saved);
       write();
     } catch (error) {
       console.error(error);
@@ -34,6 +36,7 @@ export function sessionStore(open: () => Store) {
       return false;
     }
     show({ session, failed: false });
+    trace?.('after', session, saved);
     return true;
   };
   return {
@@ -64,8 +67,10 @@ export function sessionStore(open: () => Store) {
       return store(() => atomically(open(), () => {
         saveWorkout(open(), workout, { completedAt });
         clearSession(open());
-      }), null);
+      }), null, workout.id);
     },
+    /** Watches every write. Only the kill test does (features/lab). */
+    trace: (watch: typeof trace) => { trace = watch; },
     /** Hides the storage warning. */
     settle: () => show({ ...get(), failed: false }),
   };
