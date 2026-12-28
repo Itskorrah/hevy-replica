@@ -78,11 +78,11 @@ Last updated: 2026-12-29, end of Stage 3.
 | D25 | 2026-12-28 | Minimum age 16 | avoids most children's data rules; confirm with a lawyer |
 | D26 | 2026-12-28 | Strava tokens stay on the phone | Apple forbids storing social network tokens elsewhere |
 | D27 | 2026-12-29 | Design idea "pencil and ink": planned is light or outlined, done is bold or solid | readable without colour, on every surface, cheap to draw |
-| D28 | 2026-12-29 | One dock at the bottom of a workout for log, rest and finish; no separate rest bar | the thumb stays in one place. Cost: exercise name shortens while resting |
-| D29 | 2026-12-29 | Finish saves at once; review happens on the saved workout; the upload waits up to 10 minutes | 3 taps plus 1 per set instead of 5 plus 1. Cost: a held outbox row and a way back |
+| D28 | 2026-12-29 | *Replaced by D46.* One dock at the bottom of a workout for log, rest and finish; no separate rest bar | the thumb stays in one place. Cost: exercise name shortens while resting |
+| D29 | 2026-12-29 | *Replaced by D46.* Finish saves at once; review happens on the saved workout; the upload waits up to 10 minutes | 3 taps plus 1 per set instead of 5 plus 1. Cost: a held outbox row and a way back |
 | D30 | 2026-12-29 | Changing a set changes later unticked sets that held the same carried-over value | saves retyping; can be switched off |
 | D31 | 2026-12-29 | Own keypad with a Log key and RPE in words | the row stays visible. Cost: we must handle hardware keyboards and screen readers ourselves |
-| D32 | 2026-12-29 | First tab is Today, not a feed; three tabs: Today, Train, You | useful without friends |
+| D32 | 2026-12-29 | *Replaced by D46.* First tab is Today, not a feed; three tabs: Today, Train, You | useful without friends |
 | D33 | 2026-12-29 | Store "per dumbbell or total" per person and per logged exercise | old workouts keep their meaning. Changed `schema.sql` |
 | D34 | 2026-12-29 | Exercise drawings are generated from joint angles; the body diagram is one geometry | 420 exercises need data, not 840 drawings. Limit: side view only so far |
 | D35 | 2026-12-29 | Sofia Sans (OFL) and Phosphor icons (MIT), both bundled | clear figures, Cyrillic and Greek, small. Arabic, Vietnamese and East Asian text uses the system font |
@@ -96,10 +96,11 @@ Last updated: 2026-12-29, end of Stage 3.
 | D43 | 2026-12-29 | Keep `@bacons/apple-targets` 5.0.0, the first choice, for the widget and watch targets in `targets/` | the milestone 0 proof passed; the fallback plugin of our own is not needed. Building for iPhone now needs Apple's watchOS platform installed |
 | D44 | 2026-12-29 | The bridge to the lock screen is a local Expo module in `apps/mobile/native/` that finds the app target's ActivityKit code by its Objective-C name | a pod cannot import the app target, and the activity type must be the same one the button's action updates |
 | D45 | 2026-12-29 | A surface's button writes one command file each into `Documents/commands/` | proven with the app killed; two writers cannot damage each other's files |
+| D46 | 2026-12-29 | **Owner's decision:** layouts follow the original: structure, set rows and steps. Colours, icons, drawings and wording stay ours | "as close as possible to a replica": switching costs nothing to learn. First tab is Home (a feed), columns are Set, Last, values, tick, a rest bar only while resting, a save screen before storing. Costs 2 taps per workout against our first design. The outbox no longer holds anything back |
 
 ### Where we differ from the original on purpose
 
-Zero reps can be logged on a failed set. Progress photos allow front, side and back per day. Photos stay on the phone unless backup is on. A saved program does not count against the routine limit. Deleting a folder keeps its routines. Profiles start private. No feed as the first screen, no survey before the first workout, no confetti, no offer during a workout.
+Zero reps can be logged on a failed set. Progress photos allow front, side and back per day. Photos stay on the phone unless backup is on. A saved program does not count against the routine limit. Deleting a folder keeps its routines. Profiles start private. No survey before the first workout, no confetti, no offer during a workout.
 
 ## Blockers
 

@@ -4,6 +4,7 @@ export interface Colors {
   surface: string;
   surfaceRaised: string;
   field: string;
+  doneRow: string;
   border: string;
   borderInput: string;
   text: string;
@@ -55,6 +56,7 @@ export const light: Colors = {
   surface: '#FFFFFF',
   surfaceRaised: '#FFFFFF',
   field: '#EEF1F0',
+  doneRow: '#DDE4E1',
   border: '#CFD5D3',
   borderInput: '#6F7976',
   text: '#0E1211',
@@ -106,6 +108,7 @@ export const dark: Colors = {
   surface: '#161918',
   surfaceRaised: '#212625',
   field: '#262B2A',
+  doneRow: '#303937',
   border: '#343B39',
   borderInput: '#7F8B87',
   text: '#F5F7F6',
@@ -186,11 +189,10 @@ export const size = {
   buttonSm: 44,
   tick: 36,
   rowSet: 48,
-  rowNow: 68,
   rowList: 56,
   key: 54,
-  dock: 92,
-  dockMini: 60,
+  restBar: 72,
+  miniBar: 60,
   tabBar: 56,
   readable: 640,
 } as const;
@@ -199,7 +201,7 @@ export const breakpoint = {
   expanded: 840,
 } as const;
 export const shadow = {
-  dock: '0 -1px 0 rgba(14,18,17,.10), 0 -8px 24px rgba(14,18,17,.10)',
+  restBar: '0 -1px 0 rgba(14,18,17,.10), 0 -8px 24px rgba(14,18,17,.10)',
   sheet: '0 -12px 40px rgba(14,18,17,.22)',
 } as const;
 export const scrim = 'rgba(0,0,0,.52)';

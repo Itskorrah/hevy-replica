@@ -53,22 +53,23 @@ export function columnsFor(type: ExerciseType, o: ColumnOptions): Column[] {
 
 export const MARK_WIDTH = 44;
 export const TICK_WIDTH = 56;
+export const WATCH_WIDTH = 44;
 export const LAST_MIN = 64;
 /** Figures in the table stop growing here. Above it the table turns into blocks. */
 export const TABLE_MAX_SCALE = 1.35;
 
 export interface TableLayout {
-  /** `table`: one line per set. `under`: last time moves below the figures. `blocks`: one block per set. */
+  /** `table`: one line per set, in the order set, last time, values, tick. `under`: last time moves below the figures. `blocks`: one block per set. */
   mode: 'table' | 'under' | 'blocks';
   scale: number;
   widths: number[];
 }
 
 /** Chooses the set table's layout from the space there is, never from the device. */
-export function tableLayout(available: number, columns: Column[], fontScale: number, tick = true): TableLayout {
+export function tableLayout(available: number, columns: Column[], fontScale: number, { tick = true, watch = false }: { tick?: boolean; watch?: boolean } = {}): TableLayout {
   const scale = Math.min(Math.max(fontScale, 1), TABLE_MAX_SCALE);
   const widths = columns.map((col) => Math.round(col.width * scale));
-  const left = available - MARK_WIDTH - (tick ? TICK_WIDTH : 0) - widths.reduce((a, b) => a + b, 0);
+  const left = available - MARK_WIDTH - (tick ? TICK_WIDTH : 0) - (watch ? WATCH_WIDTH : 0) - widths.reduce((a, b) => a + b, 0);
   if (fontScale >= 1.5 || left < 0) return { mode: 'blocks', scale: 1, widths: [] };
   return { mode: left >= LAST_MIN * scale ? 'table' : 'under', scale, widths };
 }

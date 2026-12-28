@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acknowledge, enqueue, hold, pending, release } from '../db/outbox';
+import { acknowledge, enqueue, pending } from '../db/outbox';
 import { testStore } from './helpers';
 
 const kinds = (rows: { kind: string; entityKey: string }[]) => rows.map((r) => `${r.kind}:${r.entityKey}`);
@@ -34,23 +34,6 @@ describe('outbox', () => {
     const store = testStore();
     enqueue(store, 'workout', 'w1', 'upsert');
     acknowledge(store, pending(store)[0]!, 3);
-    expect(pending(store)).toEqual([]);
-  });
-  it('holds an upload until it is released or the time is up (decision D29)', () => {
-    const store = testStore();
-    enqueue(store, 'workout', 'w1', 'upsert', { holdMs: 600_000 });
-    enqueue(store, 'routine', 'r1', 'upsert');
-    expect(kinds(pending(store))).toEqual(['routine:r1']);
-    release(store, 'workout', 'w1');
-    expect(kinds(pending(store))).toEqual(['workout:w1', 'routine:r1']);
-    hold(store, 'workout', 'w1', 600_000);
-    store.clock.now += 600_001;
-    expect(kinds(pending(store))).toEqual(['workout:w1', 'routine:r1']);
-  });
-  it('keeps the hold when the workout is edited on the saved screen', () => {
-    const store = testStore();
-    enqueue(store, 'workout', 'w1', 'upsert', { holdMs: 600_000 });
-    enqueue(store, 'workout', 'w1', 'upsert');
     expect(pending(store)).toEqual([]);
   });
 });

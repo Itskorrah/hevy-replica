@@ -2,6 +2,8 @@
 
 A layout for each screen S01 to S59. The core loop comes first and in most detail. Components: [components.md](components.md). Lock screen, widgets and watches: [surfaces.md](surfaces.md).
 
+**These layouts follow the original (decision D46, 2026-12-29).** Structure, order of parts, set rows and steps match what [recon.md](../recon.md) and the [layout notes](../screens/README.md) describe, so someone who knows the original finds everything where they expect it. Colours, type, icons, drawings and every word are ours. Where a section below is silent about a part, follow the layout notes, not our own idea. Where the original was never seen, follow the section.
+
 **The gallery shows components, not these screens.** The screens are built in Stage 4.
 
 ## Rules for every screen
@@ -20,91 +22,91 @@ These hold unless a screen says otherwise, so the state tables below list only w
 
 - **Header:** tab roots have a large title; all others back and title; editors Cancel and Save.
 - **Unsaved changes:** leaving an editor asks "Discard changes?" only if something changed.
-- **A running workout** shows the small dock on every screen with tabs, and at the bottom edge on screens without them.
+- **A running workout** shows the minimised workout bar on every screen with tabs, and at the bottom edge on screens without them.
 - **Wide windows** follow [the design guide, question 12](README.md#12-tablets-and-foldables).
 
 ## Navigation
 
 ```
- Today ── S05 (+ S06 when social is on) ── S08 ── S25 ── S09 ── S34 ── S35
- Train ── S11 ── S14, S12, S15, S16, S38 (segment "Trainer")
+ Home ─── S05 (title menu: Following, Discover S06) ── S07 ── S08 ── S25 ── S09 ── S34 ── S35
+ Train ── S11 (title menu: Workouts, Trainer S38) ── S13, S14, S12, S15, S16
  You ──── S10 ── S27, S16, S36, S43, S25, S44
- (Coach ─ S54, only when connected)
- over everything: S13 full screen, slides up; minimises into the dock
+ (Coach ─ S54, between Train and You, only when connected)
+ over everything: S13 full screen, slides up; minimises to a bar above the tabs
 ```
 
 ---
 
 # The core loop
 
-## S05 Today
+## S05 Home
 
-The first tab. Answers: what is next, how is the week, what changed.
+The first tab: a feed of workouts, newest first.
 
 ```
- Today                          (search)(bell)     only with social on
+ Home ˅                          (search)(bell)
  ┌───────────────────────────────────────────┐
- │ Next                                       │
- │ Pull day                      5 exercises  │
- │ ▯▯▯▯ ▯▯▯ ▯▯▯ ▯▯▯ ▯▯▯         about 55 min  │  strip, all in pencil
- │ [        Start workout        ]  [Other]   │
+ │ (M) Morgan Reyes                        …  │
+ │     Yesterday, 18:20                       │
+ │ Push day                                   │
+ │ Time       Volume       Records            │
+ │ 58 min     7,420 kg     2                  │
+ │ (photo, video or muscle picture, swipe)    │
+ │ (fig) 4 sets Barbell bench press           │
+ │ (fig) 3 sets Dumbbell curl                 │
+ │ (fig) 3 sets Pull-up                       │
+ │ 2 more exercises                           │
+ │ (like) 4     (comment) 1     (share)       │
  └───────────────────────────────────────────┘
- This week                       6 weeks in a row
-  M   T   W   T   F   S   S
- ■■■  ·  ■■■  ·  ▯   ·   ·                        small strips on trained days
- Last workout                        yesterday
- Push day   ▂▅█▆ ▇▇▇ ▅▇▇     58 min  7,420 kg     opens S25
- Since last week
- Bench press, best estimated max  105 → 107.5 kg  opens S19
+ People to follow            (carousel, after a few posts)
 ```
 
-- **Next** is the routine after the last one used in the same folder or program; with Trainer on, its session. "Other" opens a sheet with recent routines and "Empty workout".
-- With social on, segments sit under the title: Today, Following, Discover (S06).
-- "Since last week" shows one fact, the largest real improvement. No improvement, no section.
+- The title is a menu: Following, Discover (S06). A post opens S25, its author S34.
+- **Until social exists or is switched on**, the feed holds your own workouts. The title menu, search, bell, like and comment are missing, not grey. Share stays.
+- Nothing here depends on an account.
 
 | state | |
 | --- | --- |
-| first day, no routines | "Start a workout" and "Bring my history" fill the card; the rest is hidden |
-| history but no routines | "Repeat Push day" from the last workout |
-| workout running | the card says "Push day is running" and opens S13; the dock is there too |
-| already trained today | "Done for today", with the strip in ink; Start is a neutral button |
-| after the first saved workout, no account | one line under the week: "Only on this phone. Back it up" |
-| Following: empty | "Follow someone to see their training here", Find people |
-| Following: loading, error, offline | as in the rules. The Today segment is never affected |
+| no workouts yet | "Your workouts appear here", Start a workout (goes to Train), Bring my history |
+| after the first saved workout, no account | one line above the feed: "Only on this phone. Back it up" |
+| Following, nobody followed | your own workouts, then Find people |
+| loading, error, offline | own workouts never wait. For other people's, as in the rules |
 
 ## S11 Train
 
 ```
- Train                                (+)
- [ Routines | Trainer ]
- [        Empty workout        ]
- Recent
- Push day            5 exercises   [Start]
- Strength block (4)                    ˅ …
- Pull day            6 exercises   [Start]
- Legs                5 exercises   [Start]
- My own (2)                            ›
- Explore programs                      ›
+ Train ˅
+ [ +  Empty workout                        ]     full width
+ Routines                           (new folder)
+ [ New routine      ] [ Explore            ]     two halves
+ ˅ My routines (3)                        …
+ ┌───────────────────────────────────────────┐
+ │ Pull day                               …  │
+ │ Deadlift, Pull-up, Bent-over barbell row  │     at most two lines, grey
+ │ [             Start routine             ] │     full width
+ └───────────────────────────────────────────┘
+ ┌ Legs ...                                  ┐
+ › Strength block (4)                     …
 ```
 
-- **+** opens: new routine, new folder, import a shared link.
-- A routine row: name, first exercises in grey, Start. The row opens S14; dots open edit, duplicate, move, share, delete.
+- The title is a menu: Workouts, Trainer (S38).
+- The card opens S14; Start opens S13; dots: share, duplicate, edit, move, delete.
 - Folders collapse and remember it. Long press sorts; the menu has "Move up" and "Move down".
 - Deleting a folder says "Its 4 routines stay".
-- Starting while a workout runs asks: continue the running one, or save it and start this.
+- Starting while a workout runs asks: continue the running one, or discard it and start this. Discarding asks again if sets are logged.
 
 | state | |
 | --- | --- |
-| no routines | dashed frame, "Save a workout as a routine, or build one", New routine and Browse programs. Empty workout stays on top |
-| free limit reached | + still opens; "New routine" explains the limit and offers Pro or "Edit an old one". Existing routines keep working |
+| no routines | the two buttons stay; under them "No routines yet" with one line on what a routine is |
+| free limit reached | "New routine" explains the limit and offers Pro or "Edit an old one". Existing routines keep working |
 | offline | nothing changes; Explore shows its saved copy |
 
 ## S16 Exercise picker and library
 
 ```
- Cancel   Add exercises
+ Cancel   Add exercises         Create
  [ (search) Search 420 exercises        ]
- [Muscle ˅] [Equipment ˅] [My own]
+ [ All equipment ˅ ] [ All muscles ˅     ]      two halves
  Recent
  (fig) Barbell bench press        chest    ☑
  (fig) Incline dumbbell press     chest    ☐
@@ -117,7 +119,7 @@ The first tab. Answers: what is next, how is the week, what changed.
 
 - Tapping a row selects; the figure opens S19. When replacing one exercise, a tap picks it at once.
 - Search covers names, other names, muscles and equipment, and forgives typing errors.
-- Superset appears from two selected exercises.
+- Superset appears from two selected exercises. Own exercises are a choice in the equipment filter's sheet and a section of the list.
 - As the library (You, Exercises) the same screen has no ticks, shows how often each was done, and a tap opens S19.
 
 | state | |
@@ -133,40 +135,45 @@ The first tab. Answers: what is next, how is the week, what changed.
 The gallery page "Logger" shows the parts of this screen working together, with sample data.
 
 ```
- ˅  Push day                    23:14   …
- ▂█▇▯ ▯▯▯ ▯▯▯ ▯▯                              strip; tap: list of exercises
- ─────────────────────────────────────────
- (fig) Barbell bench press              …
- (note) Pause on the chest
-  Set     kg      Reps   Last
-  [W]     40       10    40 × 10       [✓]
-   1     82.5       8    (medal) Heaviest [✓]
-   2    [82.5]    [ 8 ]  80 × 8        [✓]    next
-   3     82.5       8    80 × 7        [ ]
- + Add set                       (note)(clock) 2:30
- ─────────────────────────────────────────
-┃(fig) Dumbbell curl                    …     superset rail
-┃      A1  (two bells)  One number, two dumbbells
+ ˅  Push day                 (clock)  [Finish]
+ Time        Volume       Sets      (body)
+ 23:14       2,140 kg     6          front and back, small
+ ─────────────────────────────────────────────
+ (fig) Barbell bench press                  …
+ Add a note
+ (timer) Rest 2:30
+  Set   Last         kg      Reps      ✓
+  [W]   40 × 10      40       10      [✓]       logged rows are tinted
+   1    (medal) Heaviest 82.5  8      [✓]       across the full width
+   2    80 × 8      [82.5]  [ 8 ]     [ ]
+   3    80 × 7       82.5     8       [ ]
+ [ +  Add set                                ]
+ ─────────────────────────────────────────────
+┃(fig) Dumbbell curl                        …     superset rail
  ...
- [ + Add exercise ]
- ═════════════════════════════════════════
- Barbell bench press
- 82.5 kg × 8                  [ ✓ Log set ]   dock
+ [ +  Add exercise                           ]    primary
+ [ Settings        ] [ Discard workout       ]
+ ═════════════════════════════════════════════
+  [−15]        1:46         [+15]  [ Skip ]       only while resting
 ```
 
-- **Tap the time** to pause. **Tap the strip** for a list of all exercises, to jump or sort. **Dots:** duration, volume and sets so far with the body diagram, clock (S22), body weight, workout settings, note, discard.
-- **Scrolling:** after a tick the next set comes into view if it is not. In a superset the view follows A1, A2, A1. It never moves while you type or scroll. Can be turned off.
-- **Finish** is in the dock when all sets are done, otherwise in the menu and at the end of the list.
+- **Header:** minimise, name, clock (S22), Finish. Finish is always there.
+- **Figures** stay under the header while the list scrolls. Tapping the body opens it large.
+- **Set rows** are all the same height. Tick at the end of the row logs the set; the row is tinted and the rest starts.
+- **Rest bar** at the bottom, only while resting. Tapping the time opens a picker. When it ends it says so once and leaves.
+- **Set number** opens S17, **Reps** heading does nothing here, **name** opens S19, **dots** open S18.
+- **Scrolling:** after a tick the next set comes into view if it is not. In a superset the view follows A1, B1, A2. It never moves while you type or scroll. Can be turned off.
 - **Minimise** by the arrow or a pull down on the header.
-- **Exercise order:** hold the name, all cards collapse to one line, drag.
+- **Exercise order:** S18, "Sort", or hold the name: all cards collapse to one line, drag.
 
 | state | |
 | --- | --- |
-| empty workout | the picker opens at once. Cancelling it leaves "Add your first exercise" |
-| exercise never done | values are `–`; the first tap on Log set opens the keypad |
-| resting, ready, finish | the dock's states |
-| record | gold tag and a banner for 4 seconds |
-| paused | time and strip grey, "Paused" |
+| empty workout | icon, "Add your first exercise", then the same buttons |
+| exercise never done | Last is `–`, values are empty; ticking an empty set opens the keypad |
+| resting | the rest bar; time also in the keypad's top row while typing |
+| all sets logged | nothing special; Finish is where it always is |
+| record | gold tag in the row and a banner for 4 seconds |
+| paused | Time is grey, "Paused"; tap Time to pause or go on |
 | came back after the app was closed | opens as it was, no question. The rest time is right |
 | untouched for 12 hours | sheet: "Still training?" Finish at the last logged set, Continue, Discard |
 | rest alerts not allowed | once, before the first rest: what they are for, Allow, Not now |
@@ -176,68 +183,69 @@ The gallery page "Logger" shows the parts of this screen working together, with 
 | a watch is logging too | small watch sign beside the time; its sets appear here |
 | offline | nothing |
 
-**Finish questions**, only when needed, on one sheet:
+**Finish questions**, only when needed, on one sheet before S23:
 
 1. "3 sets are not logged": Log them all, Leave them out, or Go back
 2. "You changed the routine. Update Push day?" Update, or Keep as it was. Shows "+1 exercise, −1 set"
 
 No logged set at all: "Nothing is logged yet", with Go back and Discard.
 
-## S23 Saved
+## S23 Save workout
 
-The workout is already stored when this appears.
+Between Finish and the saved workout. **Nothing is lost here:** the workout in progress stays stored until Save has finished, also if the app is killed on this screen.
 
 ```
-                                       Done
- Saved
- Push day                              (edit)
- ▂█▇▆ ▇▇▇ ▅▇▇ ▇▆▅ ▇▇▇
- 58 min          7,420 kg         18
- Time ›          Volume           Sets
- (medal) Heaviest bench press   82.5 kg    2.5 kg up
- How was it?  ____________________________
+ ‹  Save workout                       [Save]
+ Push day                                          title field
+ Time          Volume         Sets
+ 58 min        7,420 kg       18
+ When          Today, 18:20                  ›
  [ + Photo or video ]
- Who can see it           Only you       ›
- Gym                      None           ›
- Update routine values              ( ✓ )
- Also send to Strava                (   )
- [ Share ]              Not finished? Continue
+ How was it?  ____________________________
+ Who can see it              Only you        ›
+ Gym                         None            ›
+ Send to Strava                          (   )
+ Update routine values                   ( ✓ )
+ Discard workout                                   red, last
 ```
 
-- Every field saves as you change it. **Done** goes to Today. **Share** opens S24.
-- Start time and duration open pickers. A date in the past moves the workout in the calendar.
+- Back returns to S13 with everything as it was. **Save** opens S24.
+- Time and When open pickers. A date in the past moves the workout in the calendar.
 - "Who can see it", gym, and mentions in the text appear only when social is on.
-- The upload starts at Done, when the app goes to the background, or after 10 minutes.
 
 | state | |
 | --- | --- |
-| first workout ever | "Your first workout is saved", and the offer to back it up |
-| no record | the line is missing; nothing replaces it |
-| media uploading, failed | progress on the picture; a failed one keeps "Try again". The workout does not wait |
+| no title | the routine's name, or one from the muscles and time of day |
+| media uploading, failed | the workout does not wait; a failed one keeps "Try again" on S25 |
 | 3 media reached, second video | the add button says why |
-| offline | "Will upload when you are online", only if there is something to upload |
+| offline | saves as always; uploads later |
+| saving fails | red banner, everything stays on the screen |
 | Strava not connected | the row is not shown |
 
-## S24 Share
+## S24 After saving
 
 ```
- (x)  Share
+ Well done
+ That was workout 142
         ┌──────────────┐
       ‹ │ Heaviest     │ ›        one card per idea:
-        │ bench press  │          record, workout, streak, month
+        │ bench press  │          records, workout, streak, muscles
         │ 82.5 kg      │
         │ ▂█▇▆ ▇▇▇     │
         └──────────────┘
              ▬ · ·
  [Light] [Dark] [Clear]      [Post] [Story]
- [ Share ]          Copy text    Save picture
+ (share targets in a row)   Copy text   Save picture
+ [               Done               ]
 ```
 
-- No confetti. The strip draws itself once from the first to the last bar; with reduced motion it is simply there.
+- **Done** goes to Home, where the workout is on top. Sharing the same workout later, from S25, opens this without the two top lines.
+- The card draws itself in once; with reduced motion it is simply there. The strip lives on these cards.
 - Volume on a card excludes body weight. "Hide weights" is a switch.
 
 | state | |
 | --- | --- |
+| first workout ever | "Your first workout is saved", and the offer to back it up |
 | no record | starts with the workout card |
 | photo permission refused | Save explains; Share still works |
 | offline | cards are made on the phone; a link needs the network and says so |
@@ -283,7 +291,7 @@ Off at first. Blocking and reporting exist before any of these ship.
 
 ## S06 Discover
 
-Segment of S05. Posts of public profiles, each with Follow. **States:** loading, end of list, nothing yet, error, offline copy. Blocked and hidden people never appear.
+The other choice in Home's title menu. Posts of public profiles, each with Follow. **States:** loading, end of list, nothing yet, error, offline copy. Blocked and hidden people never appear.
 
 ## S07 Find people
 
@@ -319,10 +327,12 @@ Picker: search, nearby after permission, "No gym". Page: name, number of members
  Cancel   New routine            Save
  Name  ______________________
  (fig) Barbell bench press         …
-  Set    kg     Reps
+ Add a note
+ (timer) Rest 2:30
+  Set    kg     Reps ˅
   [W]    40      10
    1     80     8–12
- + Add set      (note)  2:30
+ [ + Add set                    ]
  [ + Add exercise ]
  5 exercises, 18 sets, about 55 min
 ```
@@ -340,7 +350,7 @@ Filters for level, goal, equipment and days. Program cards with name, days a wee
 
 ## S17 Set sheet
 
-Working set, warm-up, drop set, to failure, each with one sentence, then Delete set. Shown in the gallery. **States:** current type ticked; deleting a logged set offers Undo.
+Warm-up, working set, to failure, drop set: letter in front, help sign behind that explains it. Delete set is last, in red. Shown in the gallery. **States:** current type ticked; deleting a logged set offers Undo.
 
 ## S18 Exercise menu
 
@@ -348,13 +358,13 @@ Sort, replace, superset (pick partners, or leave), add warm-ups, rest time, note
 
 ## S19 Exercise
 
-Segments Progress, History, How to. Ranking only with social on and only for ranked lifts.
+Tabs Summary, History, How to. Ranking only with social on and only for ranked lifts.
 
-- **Progress:** metric chips, large value, line chart, periods; records; best weight for each rep count as a table; strength level.
+- **Summary:** figure on top, name, muscles; line chart with its latest value large; metric chips that scroll sideways; periods; records with a medal; best weight for each rep count as a table; strength level.
 - **History:** workouts with this exercise, sets in ink, records marked.
 - **How to:** figure in both poses, muscles on the body diagram, steps, common mistakes, pinned note.
 
-**States:** never done (opens on How to; Progress says what will appear); one workout (values, no line); longer periods locked; ranking empty; video loading or offline (the drawing stays); custom exercise without media.
+**States:** never done (opens on How to; Summary says what will appear); one workout (values, no line); longer periods locked; ranking empty; video loading or offline (the drawing stays); custom exercise without media.
 
 ## S20 Own exercise
 
@@ -370,12 +380,12 @@ Sheet with Timer and Stopwatch. Large time, start, pause, reset; timer with 1, 3
 
 ## S25 Workout
 
-Title, date, strip, figures, media, note, muscles as `SplitBars` and body diagram, exercises with sets, heart rate. Fixed at the bottom: Repeat. Menu: edit, save as routine, share, who can see it, delete.
+Author and date, title, note, figures, media, muscles as `SplitBars`, then every exercise with its sets, medals beside the set. Heart rate. Menu: edit, repeat, save as routine, share, who can see it, delete.
 **States:** own; someone else's (author, like, comment, Repeat, Save routine, report); only you; two versions (grey banner, Compare); heart rate missing or hidden; exercise deleted; hidden by moderation, with the reason; not available; offline.
 
 ## S26 Edit workout
 
-The logger with title, date and duration on top; no rest, no dock. Save in the header. **States:** unsaved changes; recalculating ("Records were updated", with what changed); 150 sets; a date in the future is refused; changed elsewhere.
+The logger with title, date and duration on top; no rest. Save in the header. **States:** unsaved changes; recalculating ("Records were updated", with what changed); 150 sets; a date in the future is refused; changed elsewhere.
 
 ---
 
@@ -385,7 +395,7 @@ Switched off until an expert has reviewed its rules (decision D24).
 
 ## S38 Trainer
 
-Segment of S11. Next session as on Today with Start; this week; progress; program; settings. **States:** not set up (what it does, what it asks, Set up); locked; missed two weeks or more ("A lighter restart is ready"); program finished; session running. Works offline.
+The other choice in Train's title menu. A large next-session card with Start; the week as numbered dots; entries for progress and program; settings. **States:** not set up (what it does, what it asks, Set up); locked; missed two weeks or more ("A lighter restart is ready"); program finished; session running. Works offline.
 
 ## S39 Set-up
 
@@ -410,17 +420,21 @@ Two groups: "Changes the next session" and "Starts a new program". The second as
 ## S10 You
 
 ```
- You                         (share)(gear)
- (M) Morgan Reyes            142 workouts
- Only on this phone. Back it up               only if true
- Hours per week  ▂▄▆▅▇▆▇▅▆▇█▃
- Statistics ›   Exercises ›   Body ›   Calendar ›
- Workouts                          (search)
- Push day   Saturday 26 December   ▂█▇▆ ▇▇▇
- ...
+ You                          (edit)(share)(gear)
+ (M)  Morgan Reyes
+      Workouts    Followers    Following
+      142         –            –                 the last two only with social on
+ Only on this phone. Back it up                  only if true
+ 3 h this week                      Last 3 months ˅
+ ▂▄▆▅▇▆▇▅▆▇█▃                                    bars, one a week
+ [Time] [Volume] [Reps]
+ [ Statistics      ] [ Exercises          ]
+ [ Measures        ] [ Calendar           ]      two by two
+ Workouts
+ (posts as on Home, without the author)
 ```
 
-**States:** new (no chart; Start a workout, Bring my history); no account (the name is "You"); "2 workouts waiting to upload"; upload failed, with the reason and Try again; two versions of an item.
+**States:** new (no bars; the four buttons stay, "No workouts yet" below); no account (the name is "You"); "2 workouts waiting to upload"; upload failed, with the reason and Try again; two versions of an item.
 
 ## S27 Statistics
 

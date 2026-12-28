@@ -1,9 +1,9 @@
 {
-  "tabs.today": "Today",
+  "tabs.home": "Home",
   "tabs.train": "Train",
   "tabs.you": "You",
-  "today.firstDay.title": "Your first workout",
-  "today.firstDay.detail": "Log sets as you lift. Everything stays on this phone, and it works without signal or an account.",
+  "home.empty.title": "Your workouts appear here",
+  "home.empty.detail": "Everything stays on this phone, and it works without signal or an account.",
   "train.empty.title": "No routines yet",
   "train.empty.detail": "A routine is a workout you plan once and start in one tap.",
   "you.name": "You",

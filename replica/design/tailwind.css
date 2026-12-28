@@ -10,6 +10,7 @@
   --color-surface: var(--color-surface);
   --color-surface-raised: var(--color-surface-raised);
   --color-field: var(--color-field);
+  --color-done-row: var(--color-done-row);
   --color-border: var(--color-border);
   --color-border-input: var(--color-border-input);
   --color-text: var(--color-text);
@@ -111,7 +112,7 @@
   --radius-lg: var(--radius-lg);
   --radius-pill: var(--radius-pill);
   --shadow-*: initial;
-  --shadow-dock: var(--shadow-dock);
+  --shadow-rest-bar: var(--shadow-rest-bar);
   --shadow-sheet: var(--shadow-sheet);
   --breakpoint-*: initial;
   --breakpoint-medium: 600px;

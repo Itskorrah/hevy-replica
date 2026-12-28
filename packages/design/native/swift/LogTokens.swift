@@ -7,6 +7,7 @@ public struct LogPalette: Sendable {
     public let surface: Color
     public let surfaceRaised: Color
     public let field: Color
+    public let doneRow: Color
     public let border: Color
     public let borderInput: Color
     public let text: Color
@@ -57,6 +58,7 @@ public struct LogPalette: Sendable {
         surface: Color(hex: 0xFFFFFF),
         surfaceRaised: Color(hex: 0xFFFFFF),
         field: Color(hex: 0xEEF1F0),
+        doneRow: Color(hex: 0xDDE4E1),
         border: Color(hex: 0xCFD5D3),
         borderInput: Color(hex: 0x6F7976),
         text: Color(hex: 0x0E1211),
@@ -107,6 +109,7 @@ public struct LogPalette: Sendable {
         surface: Color(hex: 0x161918),
         surfaceRaised: Color(hex: 0x212625),
         field: Color(hex: 0x262B2A),
+        doneRow: Color(hex: 0x303937),
         border: Color(hex: 0x343B39),
         borderInput: Color(hex: 0x7F8B87),
         text: Color(hex: 0xF5F7F6),
@@ -162,11 +165,10 @@ public enum LogMetrics {
     public static let buttonSm: CGFloat = 44
     public static let tick: CGFloat = 36
     public static let rowSet: CGFloat = 48
-    public static let rowNow: CGFloat = 68
     public static let rowList: CGFloat = 56
     public static let key: CGFloat = 54
-    public static let dock: CGFloat = 92
-    public static let dockMini: CGFloat = 60
+    public static let restBar: CGFloat = 72
+    public static let miniBar: CGFloat = 60
     public static let tabBar: CGFloat = 56
     public static let readable: CGFloat = 640
     public static let radiusMark: CGFloat = 2

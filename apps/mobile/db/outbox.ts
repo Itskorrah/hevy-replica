@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { Store } from './client';
 import { outbox } from './schema';
 
@@ -11,33 +11,20 @@ export type Outgoing = typeof outbox.$inferSelect;
 
 const item = (kind: Kind, key: string) => and(eq(outbox.kind, kind), eq(outbox.entityKey, key));
 
-/**
- * Call inside the transaction that saves the item. `holdMs` keeps it back for a while (a finished workout
- * waits for its review screen); leaving it out keeps any hold the item already has.
- */
-export function enqueue(store: Store, kind: Kind, key: string, op: 'upsert' | 'delete', { holdMs }: { holdMs?: number } = {}): void {
-  const now = store.now();
-  const held = op === 'delete' ? null : holdMs === undefined ? undefined : holdMs > 0 ? now + holdMs : null;
-  const change = { mutationId: store.id(), op, editedAt: now, refused: null, attempts: 0, ...(held !== undefined && { heldUntil: held }) };
+/** Call inside the transaction that saves the item. */
+export function enqueue(store: Store, kind: Kind, key: string, op: 'upsert' | 'delete'): void {
+  const change = { mutationId: store.id(), op, editedAt: store.now(), refused: null, attempts: 0 };
   store.db.insert(outbox).values({ kind, entityKey: key, ...change }).onConflictDoUpdate({ target: [outbox.kind, outbox.entityKey], set: change }).run();
 }
 
 /** What may be sent now, in the order the items first appeared. */
 export function pending(store: Store, limit = 50): Outgoing[] {
-  return store.db.select().from(outbox).where(and(isNull(outbox.refused), or(isNull(outbox.heldUntil), lte(outbox.heldUntil, store.now())))).orderBy(asc(outbox.seq)).limit(limit).all();
+  return store.db.select().from(outbox).where(isNull(outbox.refused)).orderBy(asc(outbox.seq)).limit(limit).all();
 }
 
 export function waiting(store: Store): number {
   return store.db.select({ n: sql<number>`count(*)` }).from(outbox).get()?.n ?? 0;
 }
-
-export const release = (store: Store, kind: Kind, key: string): void => {
-  store.db.update(outbox).set({ heldUntil: null }).where(item(kind, key)).run();
-};
-
-export const hold = (store: Store, kind: Kind, key: string, ms: number): void => {
-  store.db.update(outbox).set({ heldUntil: store.now() + ms }).where(item(kind, key)).run();
-};
 
 /** The server took `sent`. If the item changed meanwhile it stays, now based on the new revision. */
 export function acknowledge(store: Store, sent: Outgoing, rev: number): void {

@@ -53,23 +53,23 @@ describe('saved workouts', () => {
   it('come back exactly as saved', () => {
     const store = setup();
     const w: Workout = workout('w1');
-    saveWorkout(store, w, { holdMs: 0 });
+    saveWorkout(store, w);
     expect(getWorkout(store, 'w1')).toEqual(w);
   });
   it('are replaced whole when edited', () => {
     const store = setup();
-    saveWorkout(store, workout('w1'), { holdMs: 0 });
+    saveWorkout(store, workout('w1'));
     const edited = workout('w1', { sets: 1 });
-    saveWorkout(store, edited, { holdMs: 0 });
+    saveWorkout(store, edited);
     expect(getWorkout(store, 'w1')).toEqual(edited);
     expect(store.raw.prepare('select count(*) n from workout_sets').get()).toEqual({ n: 1 });
   });
   it('are written whole or not at all', () => {
     const store = setup();
-    saveWorkout(store, workout('w1'), { holdMs: 0 });
+    saveWorkout(store, workout('w1'));
     const broken = workout('w1');
     broken.exercises[0]!.sets[1] = { ...broken.exercises[0]!.sets[0]! };
-    expect(() => saveWorkout(store, broken, { holdMs: 0 })).toThrow();
+    expect(() => saveWorkout(store, broken)).toThrow();
     expect(getWorkout(store, 'w1')).toEqual(workout('w1'));
   });
   it('can be saved as part of a larger change that fails as one', () => {
@@ -80,19 +80,19 @@ describe('saved workouts', () => {
   });
   it('are listed newest first', () => {
     const store = setup();
-    saveWorkout(store, workout('w1', { startedAt: 100 }), { holdMs: 0 });
-    saveWorkout(store, workout('w2', { startedAt: 200 }), { holdMs: 0 });
+    saveWorkout(store, workout('w1', { startedAt: 100 }));
+    saveWorkout(store, workout('w2', { startedAt: 200 }));
     expect(listWorkouts(store).map((w) => w.id)).toEqual(['w2', 'w1']);
   });
   it('give the history of one exercise', () => {
     const store = setup();
-    saveWorkout(store, workout('w1', { startedAt: 100 }), { holdMs: 0 });
-    saveWorkout(store, workout('w2', { startedAt: 200 }), { holdMs: 0 });
+    saveWorkout(store, workout('w1', { startedAt: 100 }));
+    saveWorkout(store, workout('w2', { startedAt: 200 }));
     expect(exerciseSessions(store, benchExercise.id).map((h) => [h.workoutId, h.sets.length])).toEqual([['w1', 2], ['w2', 2]]);
   });
   it('disappear whole when deleted, and the deletion is queued', () => {
     const store = setup();
-    saveWorkout(store, workout('w1'), { holdMs: 0 });
+    saveWorkout(store, workout('w1'));
     deleteWorkout(store, 'w1');
     expect(getWorkout(store, 'w1')).toBeNull();
     expect(store.raw.prepare('select count(*) n from workout_sets').get()).toEqual({ n: 0 });

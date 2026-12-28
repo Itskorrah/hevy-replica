@@ -87,7 +87,7 @@ Nine, as in `features.csv`. Small is 2 × 2, medium 4 × 2, large 4 × 4. Backgr
 | Quick start | small, lock screen | "Empty workout" and a plus | starts S13 |
 | Routine | small, medium | chosen routine, its strip in pencil, days since | starts it |
 | Folder | medium, large | up to 4 or 8 routines | starts that one |
-| Routine of the day | small, medium | the same "Next" as Today | starts it |
+| Routine of the day | small, medium | the next session from the running program | starts it |
 | Streak | small, lock screen | weeks in a row, this week's days | S43 |
 | Rest days | small, lock screen | days since the last workout, neutral wording | S05 |
 | Calendar | medium, large | month grid, trained days solid | S43 |

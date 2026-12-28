@@ -7,6 +7,7 @@ class LogPalette(
     val surface: Int,
     val surfaceRaised: Int,
     val field: Int,
+    val doneRow: Int,
     val border: Int,
     val borderInput: Int,
     val text: Int,
@@ -58,6 +59,7 @@ class LogPalette(
             surface = 0xFFFFFFFF.toInt(),
             surfaceRaised = 0xFFFFFFFF.toInt(),
             field = 0xFFEEF1F0.toInt(),
+            doneRow = 0xFFDDE4E1.toInt(),
             border = 0xFFCFD5D3.toInt(),
             borderInput = 0xFF6F7976.toInt(),
             text = 0xFF0E1211.toInt(),
@@ -108,6 +110,7 @@ class LogPalette(
             surface = 0xFF161918.toInt(),
             surfaceRaised = 0xFF212625.toInt(),
             field = 0xFF262B2A.toInt(),
+            doneRow = 0xFF303937.toInt(),
             border = 0xFF343B39.toInt(),
             borderInput = 0xFF7F8B87.toInt(),
             text = 0xFFF5F7F6.toInt(),
@@ -164,11 +167,10 @@ object LogMetrics {
     const val buttonSmDp = 44
     const val tickDp = 36
     const val rowSetDp = 48
-    const val rowNowDp = 68
     const val rowListDp = 56
     const val keyDp = 54
-    const val dockDp = 92
-    const val dockMiniDp = 60
+    const val restBarDp = 72
+    const val miniBarDp = 60
     const val tabBarDp = 56
     const val readableDp = 640
     const val radiusMarkDp = 2

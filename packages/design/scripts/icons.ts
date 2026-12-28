@@ -1,6 +1,6 @@
 /** Our icon names, mapped to Phosphor files (MIT). Add here, then run `pnpm generate`. */
 export const icons = {
-  today: 'house-simple', train: 'barbell', you: 'user', coach: 'chalkboard-teacher',
+  home: 'house-simple', train: 'barbell', you: 'user', coach: 'chalkboard-teacher',
   check: 'check-fat', plus: 'plus', minus: 'minus', close: 'x', back: 'caret-left', forward: 'caret-right',
   down: 'caret-down', up: 'caret-up', more: 'dots-three', drag: 'dots-six-vertical',
   timer: 'timer', clock: 'clock', play: 'play', pause: 'pause', skip: 'skip-forward', backspace: 'backspace',

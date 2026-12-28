@@ -29,7 +29,7 @@ interface Props {
   onLog: () => void;
   logLabel?: string;
   onClose: () => void;
-  /** Time left while resting, so the dock can hide behind the keypad. */
+  /** Time left while resting, so the rest bar can hide behind the keypad. */
   rest?: string;
 }
 

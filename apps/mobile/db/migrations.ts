@@ -16,7 +16,6 @@ CREATE TABLE outbox (
   op TEXT NOT NULL CHECK (op IN ('upsert', 'delete')),
   base_rev INTEGER NOT NULL DEFAULT 0,
   edited_at INTEGER NOT NULL,
-  held_until INTEGER,
   refused TEXT,
   attempts INTEGER NOT NULL DEFAULT 0,
   UNIQUE (kind, entity_key)

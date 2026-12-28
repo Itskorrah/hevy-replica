@@ -4,6 +4,8 @@
 
 Build a comprehensive, fully functional, mobile-first alternative to Hevy, the workout tracker. Aim for high functional parity with the **mobile app**, not its website or web app. The result is an independent product with its own identity and room for improvement.
 
+**The app should feel like the original to use.** The owner decided on 2026-12-29 (D46): match its structure, set rows and steps; keep our own colours, icons and wording. When a layout is unclear, follow the notes in `replica/screens/README.md` and `replica/recon.md` rather than inventing something new.
+
 The owner has given Claude creative freedom over name, branding, stack and technical decisions.
 
 ## Start of every session

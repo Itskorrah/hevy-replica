@@ -1,7 +1,7 @@
 import {
-  Button, columnsFor, digitsToSeconds, Dock, ExerciseCard, IconButton, Keypad, pressKey, sampleFigures, secondsToDigits, SetRow, SetTableHead,
-  showTime, size, stepFor, Strip, T, tableLayout, useNow, useTheme, clock, secondsSince, secondsLeft,
-  type DockState, type Entry, type ExerciseType, type FieldKey, type FigureSpec, type Key, type LoadEntry, type Rpe, type SetRowData, type SetType, type Superset,
+  BodyDiagram, Button, columnsFor, digitsToSeconds, ExerciseCard, IconButton, Keypad, pressKey, sampleFigures, secondsToDigits, RestBar, SetRow, SetTableHead,
+  showTime, size, stepFor, T, tableLayout, useNow, useTheme, clock, secondsSince, secondsLeft, WorkoutFigures,
+  type Entry, type ExerciseType, type FieldKey, type FigureSpec, type Key, type LoadEntry, type Rpe, type SetRowData, type SetType, type Superset,
 } from '@log/design';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -40,7 +40,8 @@ export function LoggerStory({ onBack }: { onBack: () => void }) {
   const now = useNow(true, 1000);
 
   const flat = useMemo(() => exercises.flatMap((e) => e.sets.map((s) => ({ e, s }))), [exercises]);
-  const next = flat.find((x) => !x.s.done);
+  const done = flat.filter((x) => x.s.done && x.s.type !== 'warmup');
+  const volume = done.reduce((sum, x) => sum + Number(x.s.v.weight ?? 0) * Number(x.s.v.reps ?? 0) * (x.e.load === 'per_side' ? 2 : 1), 0);
   const column = Math.min(width, size.readable);
   const patch = useCallback((id: string, f: (s: DemoSet) => DemoSet) => setExercises((all) => all.map((e) => ({ ...e, sets: e.sets.map((s) => (s.id === id ? f(s) : s)) }))), []);
   const commit = useCallback(() => {
@@ -67,31 +68,35 @@ export function LoggerStory({ onBack }: { onBack: () => void }) {
     setEdit({ ...edit, entry });
   };
 
-  const detail = (x: NonNullable<typeof next>) => `${x.s.v.weight ?? ''} kg × ${x.s.v.reps ?? ''}`;
-  const dock: DockState = !next
-    ? { kind: 'finish', detail: `${flat.length} sets, 3,420 kg`, onFinish: onBack }
-    : rest && rest.endsAt > now
-      ? { kind: 'rest', ...rest, next: `${detail(next)}, ${next.e.name}`, onAdjust: (s) => setRest({ ...rest, endsAt: rest.endsAt + s * 1000 }), onSkip: () => setRest(null) }
-      : rest
-        ? { kind: 'ready', since: rest.endsAt, exercise: next.e.name, detail: detail(next), onLog: () => tick(next.s.id) }
-        : { kind: 'next', exercise: next.e.name, detail: detail(next), onLog: () => tick(next.s.id) };
   const editing = edit && flat.find((x) => x.s.id === edit.set);
+
+  const figures = (
+    <WorkoutFigures
+      figures={[
+        { key: 'time', label: 'Time', value: clock(secondsSince(startedAt, now)) },
+        { key: 'volume', label: 'Volume', value: `${volume.toLocaleString('en')} kg` },
+        { key: 'sets', label: 'Sets', value: String(done.length) },
+      ]}
+      end={<><BodyDiagram side="front" height={48} loads={{ chest: 3, triceps: 2 }} label="Chest and triceps" /><BodyDiagram side="back" height={48} loads={{ triceps: 2 }} label="Triceps" /></>}
+    />
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ paddingTop: insets.top, backgroundColor: c.bg, paddingHorizontal: 4, paddingBottom: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+      <View style={{ paddingTop: insets.top, backgroundColor: c.surface }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingHorizontal: 4 }}>
           <IconButton icon="down" label="Minimise workout" onPress={onBack} />
           <View style={{ flex: 1 }}><T kind="title" numberOfLines={1} maxFontSizeMultiplier={1.6}>Push day</T></View>
-          <T kind="figure" color="textMuted" maxFontSizeMultiplier={1.6}>{clock(secondsSince(startedAt, now))}</T>
-          <IconButton icon="more" label="Workout options" />
+          <IconButton icon="clock" label="Clock" />
+          <View style={{ paddingHorizontal: 12 }}><Button label="Finish" small onPress={onBack} /></View>
         </View>
-        <View style={{ paddingHorizontal: 12 }}><Strip groups={exercises.map((e) => e.sets.map((s) => ({ done: s.done, load: s.type === 'warmup' ? 0.45 : 1, record: !!s.record })))} height={24} /></View>
+        {!large && figures}
       </View>
       <ScrollView contentContainerStyle={{ gap: 10, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+        {large && figures}
         {exercises.map((e) => {
           const columns = columnsFor(e.type, { weightUnit: 'kg', distanceUnit: 'km', loadEntry: e.load, rpe: e.id === 'pull' });
-          const layout = tableLayout(column - 8 - (large ? 24 : 0), columns, fontScale);
+          const layout = tableLayout(column, columns, fontScale);
           let n = 0;
           return (
             <ExerciseCard key={e.id} name={e.name} figure={e.figure} load={e.load} loadLabel={e.loadLabel} superset={e.superset} note={e.note} rest={clock(e.rest)} onMenu={() => {}} onRest={() => {}} onNote={() => {}} onName={() => {}}
@@ -100,7 +105,7 @@ export function LoggerStory({ onBack }: { onBack: () => void }) {
               {e.sets.map((s) => {
                 if (s.type === 'normal') n += 1;
                 const data: SetRowData = {
-                  id: s.id, number: n, type: s.type, state: s.done ? 'done' : s === next?.s ? 'now' : 'later', last: s.last, record: s.done ? s.record : undefined,
+                  id: s.id, number: n, type: s.type, state: s.done ? 'done' : 'open', last: s.last, record: s.done ? s.record : undefined,
                   cells: columns.map((col) => ({ key: col.key, text: col.key === 'rpe' ? (rpe[s.id] ?? null) : (s.v[col.key] ?? null) })),
                 };
                 const mine = edit?.set === s.id;
@@ -114,7 +119,13 @@ export function LoggerStory({ onBack }: { onBack: () => void }) {
             </ExerciseCard>
           );
         })}
-        <View style={{ paddingHorizontal: 16, gap: 8 }}><Button label="Add exercise" icon="plus" variant="neutral" /></View>
+        <View style={{ paddingHorizontal: 16, gap: 8 }}>
+          <Button label="Add exercise" icon="plus" full />
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <View style={{ flexGrow: 1 }}><Button label="Settings" variant="neutral" full /></View>
+            <View style={{ flexGrow: 1 }}><Button label="Discard workout" variant="danger" full /></View>
+          </View>
+        </View>
       </ScrollView>
       {edit && editing ? (
         <View style={{ paddingBottom: insets.bottom, backgroundColor: c.bg }}>
@@ -132,7 +143,9 @@ export function LoggerStory({ onBack }: { onBack: () => void }) {
             onClose={() => { commit(); setEdit(null); }}
           />
         </View>
-      ) : <Dock state={dock} bottomInset={insets.bottom} />}
+      ) : rest && rest.endsAt > now && (
+        <RestBar {...rest} bottomInset={insets.bottom} onTime={() => {}} onSkip={() => setRest(null)} onAdjust={(sec) => setRest({ ...rest, endsAt: rest.endsAt + sec * 1000 })} />
+      )}
     </View>
   );
 }

@@ -15,7 +15,6 @@ export const outbox = sqliteTable('outbox', {
   op: text('op').notNull(),
   baseRev: integer('base_rev').notNull().default(0),
   editedAt: integer('edited_at').notNull(),
-  heldUntil: integer('held_until'),
   refused: text('refused'),
   attempts: integer('attempts').notNull().default(0),
 });

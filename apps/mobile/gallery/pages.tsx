@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import { Actions, Colours, Forms, Lists, States } from './basics';
 import { Charts, Drawings } from './data';
-import { Docks, Keypads, SetRows } from './logging';
+import { Bars, Keypads, SetRows } from './logging';
 import { LoggerStory } from './logger';
 import { Money, Social } from './people';
 
@@ -14,10 +14,10 @@ export interface GalleryPage {
 }
 
 export const pages: GalleryPage[] = [
-  { key: 'logger', title: 'Logging in context', detail: 'Exercise cards, keypad and dock working together', Component: LoggerStory, fullScreen: true },
+  { key: 'logger', title: 'Logging in context', detail: 'Exercise cards, keypad and rest bar working together', Component: LoggerStory, fullScreen: true },
   { key: 'sets', title: 'Set rows', detail: 'Every exercise type, set type and state', Component: SetRows },
   { key: 'keypad', title: 'Keypad', detail: 'Weight, reps, time, distance and RPE', Component: Keypads },
-  { key: 'dock', title: 'Dock and strip', detail: 'Next, rest, ready, finish, minimised', Component: Docks },
+  { key: 'rest', title: 'Workout bars and strip', detail: 'Figures on top, rest, minimised', Component: Bars },
   { key: 'actions', title: 'Buttons, chips, tabs, header', detail: 'All variants and states', Component: Actions },
   { key: 'lists', title: 'Rows, options, sheets', detail: 'Settings rows, option cards, dialogs', Component: Lists },
   { key: 'forms', title: 'Search and text fields', detail: 'Empty, filled, valid, wrong', Component: Forms },

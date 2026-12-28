@@ -75,21 +75,15 @@ export function ExerciseCard({ name, figure, load, loadLabel, rest, note, pinned
             </View>
           )}
           {pinnedNote && <Note icon="pin" text={pinnedNote} onPress={onNote} />}
-          {note && <Note icon="note" text={note} onPress={onNote} />}
-          <View style={styles.sets}>{children}</View>
-          {(onAddSet || onRest || onNote) && (
-            <View style={styles.foot}>
-              {onAddSet && <Button label={s('set.add')} icon="plus" variant="text" small onPress={onAddSet} />}
-              <View style={styles.push} />
-              {onNote && !note && <IconButton icon="note" label={s('exercise.addNote')} onPress={onNote} color="textMuted" />}
-              {onRest && (
-                <Press onPress={onRest} accessibilityLabel={rest ? s('exercise.rest', { time: rest }) : s('exercise.restOff')} style={styles.rest}>
-                  <Icon name="timer" size={18} color="textMuted" />
-                  <T kind="label" color="textMuted">{rest ?? s('exercise.restOff')}</T>
-                </Press>
-              )}
-            </View>
+          {(note || onNote) && <Note icon="note" text={note || s('exercise.addNote')} onPress={onNote} quiet={!note} />}
+          {onRest && (
+            <Press onPress={onRest} accessibilityLabel={rest ? s('exercise.rest', { time: rest }) : s('exercise.restOff')} style={styles.note}>
+              <Icon name="timer" size={18} color="restText" />
+              <T kind="label" color="restText">{rest ? s('exercise.rest', { time: rest }) : s('exercise.restOff')}</T>
+            </Press>
           )}
+          <View style={styles.sets}>{children}</View>
+          {onAddSet && <View style={styles.foot}><Button label={s('set.add')} icon="plus" variant="neutral" small onPress={onAddSet} full /></View>}
         </>
       )}
       {rail && <View pointerEvents="none" style={[styles.rail, { backgroundColor: rail }]} />}
@@ -97,11 +91,11 @@ export function ExerciseCard({ name, figure, load, loadLabel, rest, note, pinned
   );
 }
 
-function Note({ icon, text, onPress }: { icon: 'pin' | 'note'; text: string; onPress?: () => void }) {
+function Note({ icon, text, onPress, quiet }: { icon: 'pin' | 'note'; text: string; quiet?: boolean; onPress?: () => void }) {
   return (
     <Press onPress={onPress} disabled={!onPress} accessibilityLabel={text} style={styles.note}>
       <Icon name={icon} size={17} color="textMuted" filled={icon === 'pin'} />
-      <T kind="small" style={styles.shrink}>{text}</T>
+      <T kind="small" color={quiet ? 'textMuted' : 'text'} style={styles.shrink}>{text}</T>
     </Press>
   );
 }
@@ -128,8 +122,6 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   warning: { flexDirection: 'row', gap: space[2], marginHorizontal: size.gutter, marginTop: space[2], padding: space[3], borderRadius: radius.sm },
   note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[2], marginHorizontal: size.gutter },
-  sets: { paddingStart: space[1], paddingEnd: space[1], paddingTop: space[1] },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingStart: space[1], paddingEnd: space[2] },
-  push: { flexGrow: 1 },
-  rest: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: space[2] },
+  sets: { paddingTop: space[1] },
+  foot: { paddingHorizontal: size.gutter, paddingTop: space[2], paddingBottom: space[1] },
 });

@@ -5,6 +5,7 @@
   --color-surface: #FFFFFF;
   --color-surface-raised: #FFFFFF;
   --color-field: #EEF1F0;
+  --color-done-row: #DDE4E1;
   --color-border: #CFD5D3;
   --color-border-input: #6F7976;
   --color-text: #0E1211;
@@ -116,14 +117,13 @@
   --size-button-sm: 44px;
   --size-tick: 36px;
   --size-row-set: 48px;
-  --size-row-now: 68px;
   --size-row-list: 56px;
   --size-key: 54px;
-  --size-dock: 92px;
-  --size-dock-mini: 60px;
+  --size-rest-bar: 72px;
+  --size-mini-bar: 60px;
   --size-tab-bar: 56px;
   --size-readable: 640px;
-  --shadow-dock: 0 -1px 0 rgba(14,18,17,.10), 0 -8px 24px rgba(14,18,17,.10);
+  --shadow-rest-bar: 0 -1px 0 rgba(14,18,17,.10), 0 -8px 24px rgba(14,18,17,.10);
   --shadow-sheet: 0 -12px 40px rgba(14,18,17,.22);
   --scrim: rgba(0,0,0,.52);
   --motion-instant: 80ms;
@@ -139,6 +139,7 @@
     --color-surface: #161918;
     --color-surface-raised: #212625;
     --color-field: #262B2A;
+    --color-done-row: #303937;
     --color-border: #343B39;
     --color-border-input: #7F8B87;
     --color-text: #F5F7F6;
@@ -192,6 +193,7 @@
   --color-surface: #161918;
   --color-surface-raised: #212625;
   --color-field: #262B2A;
+  --color-done-row: #303937;
   --color-border: #343B39;
   --color-border-input: #7F8B87;
   --color-text: #F5F7F6;

@@ -14,6 +14,6 @@ export const finished: StripSet[][] = halfway.map((g) => g.map((s) => ({ ...s, d
 export const benchSets: SetRowData[] = [
   { id: 'b1', number: 0, type: 'warmup', state: 'done', cells: [{ key: 'weight', text: '40', spoken: '40 kilograms' }, { key: 'reps', text: '10' }], last: '40 × 10' },
   { id: 'b2', number: 1, type: 'normal', state: 'done', cells: [{ key: 'weight', text: '82.5', spoken: '82.5 kilograms' }, { key: 'reps', text: '8' }], last: '80 × 8', record: 'Heaviest' },
-  { id: 'b3', number: 2, type: 'normal', state: 'now', cells: [{ key: 'weight', text: '82.5', spoken: '82.5 kilograms' }, { key: 'reps', text: '8' }], last: '80 × 8' },
-  { id: 'b4', number: 3, type: 'normal', state: 'later', cells: [{ key: 'weight', text: '82.5', spoken: '82.5 kilograms' }, { key: 'reps', text: '8' }], last: '80 × 7' },
+  { id: 'b3', number: 2, type: 'normal', state: 'open', cells: [{ key: 'weight', text: '82.5', spoken: '82.5 kilograms' }, { key: 'reps', text: '8' }], last: '80 × 8' },
+  { id: 'b4', number: 3, type: 'normal', state: 'open', cells: [{ key: 'weight', text: '82.5', spoken: '82.5 kilograms' }, { key: 'reps', text: '8' }], last: '80 × 7' },
 ];

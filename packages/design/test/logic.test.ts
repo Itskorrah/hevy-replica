@@ -58,6 +58,15 @@ describe('set table', () => {
     expect(tableLayout(328, columnsFor('weight_reps', o), 1).mode).toBe('under');
     expect(tableLayout(361, columnsFor('weight_reps', o), 2).mode).toBe('blocks');
   });
+  it('makes room for the stopwatch', () => {
+    const plain = { ...o, rpe: false };
+    expect(tableLayout(361, columnsFor('duration', plain), 1, { watch: true }).mode).toBe('table');
+    expect(tableLayout(361, columnsFor('weight_duration', plain), 1).mode).toBe('table');
+    expect(tableLayout(361, columnsFor('weight_duration', plain), 1, { watch: true }).mode).toBe('under');
+  });
+  it('gives the room of the tick to last time where nothing can be ticked', () => {
+    expect(tableLayout(328, columnsFor('weight_reps', o), 1, { tick: false }).mode).toBe('table');
+  });
 });
 
 describe('strip', () => {

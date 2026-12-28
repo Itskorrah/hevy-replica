@@ -5,7 +5,7 @@ The look, the reasons behind it, and answers to the 12 questions Stage 2 left op
 | file | contents |
 | --- | --- |
 | [components.md](components.md) | every component, its states and its accessibility rules |
-| [screens.md](screens.md) | a layout for each screen S01 to S59 |
+| [screens.md](screens.md) | a layout for each screen S01 to S59, following the original's structure |
 | [surfaces.md](surfaces.md) | lock screen, Android notification, widgets, watches |
 | [contrast.md](contrast.md) | contrast report |
 | [tokens.json](tokens.json) | the only source of colours, type, spacing and motion |
@@ -15,6 +15,12 @@ The look, the reasons behind it, and answers to the 12 questions Stage 2 left op
 ![Light](gallery/light.png)
 
 [Dark](gallery/dark.png) and [large text](gallery/large.png).
+
+## Layouts follow the original
+
+Decided by the owner on 2026-12-29 (D46): **structure, set rows and steps as in the original; colours, type, icons, drawings and words are ours.** Someone who switches should not have to learn anything. This replaces parts of the first design: the Today tab, the dock, the large next row and "Finish saves at once". Those parts are gone from this guide.
+
+What must stay ours, because copying it would infringe: name and logo, the blue, the green rows, their icons, exercise pictures, animations, sounds, texts and exact measurements.
 
 ## The idea: pencil and ink
 
@@ -29,21 +35,19 @@ People still take paper logs to the gym. The plan is in pencil; what you lifted 
 
 It needs no colour, so it survives glare, colour blindness and a black-and-white widget. It is also cheap to draw, which keeps the tick under 100 ms.
 
-**The strip** is the second signature. A workout becomes one row of bars: one per set, height by load, a gap between exercises. During training it shows progress. Afterwards it is the workout's fingerprint, on the post, the share card and the widgets.
-
-**The dock** is the third. One bar at the bottom of a workout always answers "what now?": log this set, rest this long, or finish.
+**The strip** is the second signature. A workout becomes one row of bars: one per set, height by load, a gap between exercises. It is the workout's fingerprint on share cards, the lock screen, the minimised bar and the widgets.
 
 ### Principles
 
-1. **One glance from the floor.** The next set is the largest thing on the screen. Rest is the only colour on the logger.
+1. **One glance from the floor.** Figures are large and logged rows are tinted. Rest and gold are the only colours on the logger.
 2. **Fewer taps than paper.** If a value is likely, it is already there.
 3. **Quiet until it matters.** No confetti, no badges for opening the app. Gold means a record and nothing else.
-4. **Never hide the training.** Banners, sheets and offers never cover the dock or the row in use.
+4. **Never hide the training.** Banners, sheets and offers never cover the rest bar or the row in use.
 5. **Say what is true.** "Only on this phone" rather than a spinner. "First time" rather than an empty cell.
 
 ### What we avoid
 
-The original's blue, its tinted green rows, its card layout and its wording. Also the usual fitness look: neon on black, italic capitals, flames.
+The original's blue, its green, its icons and its wording. Also the usual fitness look: neon on black, italic capitals, flames.
 
 ## Colour
 
@@ -74,34 +78,29 @@ Text follows the system size. Inside tables, keypad and tab bar growth is capped
 - Spacing in steps of 4. Screen edge 16. Reading width at most 640.
 - Exercise cards run edge to edge and are separated by background, not by frames or shadows. That gives the numbers the full width.
 - Three corner sizes: 6 for fields, 10 for controls, 18 for sheets and dialogs.
-- Only the dock and sheets have a shadow, because only they float.
+- Only the rest bar and sheets have a shadow, because only they float.
 - Motion is 80 to 220 ms and always answers a touch. With reduced motion on, sheets appear at once, the tick does not bounce and the rest bar moves once a second.
 
 ## Answers to the 12 questions
 
 ### 1. Character
 
-Pencil and ink, the strip and the dock, as above.
+Pencil and ink and the strip, as above.
 
 ### 2. The set row
 
-Order: **set, values, last time, tick**. Last time sits next to the tick because you compare just before you confirm.
+Order: **set, last time, values, tick**, as in the original.
 
-- The next set is 68 points high with 34-point figures. All others are 48. Ticking moves the emphasis down one row without shifting the page.
+- All rows are 48 points high. A logged row is bold and tinted across the full width.
 - Each exercise type has its columns; `columnsFor` in `packages/design` decides them.
 - When there is no room, last time moves under the values.
 - From the iPhone accessibility text sizes on (scale 1.5), the table turns into one block per set, each with its own "Log set" button.
 
 ### 3. Speed
 
-| | taps to repeat a routine |
-| --- | --- |
-| original | 5, plus 1 per set |
-| ours | **3, plus 1 per set**: Start, then each set, then Finish and Done |
+The same steps as the original: Start, tick each set, Finish, Save, Done. That is 5 taps plus 1 per set, less one when the routine's folder is already open.
 
-- Today shows the next routine with a Start button, so there is no search and no confirm.
-- "Log set" stays in the same place in the dock, so the thumb does not move.
-- **Finish saves at once on the phone.** The next screen is already the saved workout, with title, photo and visibility editable in place. "Not finished?" goes back. The upload waits until that screen closes, or 10 minutes, so nobody else sees a workout before you have looked at it.
+- Finish leads to the save screen. The workout in progress stays stored until Save is done, so leaving or killing the app there loses nothing.
 - An extra question appears only for unticked sets or a changed routine structure.
 - **Later sets follow.** Changing the weight of a set also changes later unticked sets of that exercise that held the same carried-over value. Sets with their own routine target stay. Everything in pencil may change; nothing in ink ever does.
 
@@ -115,7 +114,7 @@ Our own, so the row stays visible and one key finishes the set.
 - **Next** goes weight, reps, RPE. **Log** ticks the set from any field.
 - RPE has eight keys, each in words: "2 more reps".
 - Time fills from the right: 1, 3, 0 gives 1:30.
-- The rest time shows in the keypad's top row while the keypad covers the dock.
+- The rest time shows in the keypad's top row while the keypad covers the rest bar.
 - Digits keep their usual order in right-to-left languages.
 
 ### 5. The bottom of the screen
@@ -124,9 +123,10 @@ Only one thing at a time.
 
 | where | what |
 | --- | --- |
-| in a workout | the dock, no tab bar |
-| while typing | the keypad in its place |
-| elsewhere during a workout | a 60-point dock directly on the tab bar: name, strip, time. It turns to the rest colour while resting |
+| in a workout, resting | the rest bar |
+| in a workout, not resting | nothing |
+| while typing | the keypad |
+| elsewhere during a workout | a 60-point bar directly on the tab bar: name, strip, time. It turns to the rest colour while resting |
 | no workout | the tab bar |
 
 ### 6. First run
@@ -139,9 +139,9 @@ An account is offered after the first saved workout, in one line: "Only on this 
 
 ### 7. Home without friends
 
-The first tab is **Today**, not a feed: next routine with Start, this week as a strip, last workout, and one change worth knowing. If social is switched on, it gets the segments Today, Following and Discover.
+The first tab is **Home**, a feed. Until social exists or is switched on it shows your own workouts, so it is never empty after the first one.
 
-Tabs: **Today, Train, You**. A connected coach adds a fourth.
+Tabs: **Home, Train, You**. A connected coach adds a fourth, between Train and You.
 
 ### 8. One or two dumbbells
 
@@ -180,7 +180,7 @@ One family. This period is solid ink, the one before is a dashed pencil line. Up
 | --- | --- | --- | --- |
 | under 600 | bottom bar | one column | one column |
 | 600 to 839 | side rail | one column, at most 640 wide | list, detail opens over it |
-| 840 and up | side rail | exercise list and strip on one side; current exercise, keypad and dock on the other | list and detail side by side |
+| 840 and up | side rail | exercise list and strip on one side; current exercise, keypad and rest bar on the other | list and detail side by side |
 
 When a foldable opens or closes, the current set, the typed digits and the rest time stay.
 
@@ -210,7 +210,7 @@ cd apps/mobile
 LANG=en_US.UTF-8 npx expo run:ios
 ```
 
-The first build takes several minutes. After that `npx expo start --dev-client` is enough. The app opens the gallery; `traininglog://gallery/dock` opens one page directly.
+The first build takes several minutes. After that `npx expo start --dev-client` is enough. The app opens the gallery; `traininglog://gallery/rest` opens one page directly.
 
 After changing `tokens.json`:
 
@@ -226,7 +226,7 @@ pnpm check
 | --- | --- |
 | every gallery page on an iPhone 17 simulator (iOS 26.5): light, dark, large text | seen and fixed |
 | right-to-left layout | main pages seen; charts, digits and strip corrected |
-| logging a set by dock and by keypad | works |
+| logging a set by tick and by keypad | works |
 | labels read by screen readers | read from the accessibility tree, not yet heard with VoiceOver |
 | Tailwind mapping and Swift constants | compile |
 | Kotlin constants | **not compiled**; no Android tools on this Mac yet |

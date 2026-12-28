@@ -22,7 +22,7 @@ export function Strip({ groups, height = 28, tone = 'ink', live = true }: Props)
   const all = groups.flat();
   const done = all.filter((x) => x.done).length;
   const ink = c[tone satisfies keyof Colors];
-  // On a coloured dock the outlines need more weight to stay readable.
+  // On a coloured bar the outlines need more weight to stay readable.
   const planned = tone === 'ink' ? 0.55 : 0.8;
   return (
     <View

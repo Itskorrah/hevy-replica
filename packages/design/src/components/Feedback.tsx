@@ -17,7 +17,7 @@ const tone: Record<BannerKind, { bg: keyof Colors; fg: keyof Colors; icon: IconN
   error: { bg: 'dangerSoft', fg: 'text', icon: 'warning' },
 };
 
-/** Slides in at the top and is read out once. Never covers the dock or the row being logged. */
+/** Slides in at the top and is read out once. Never covers the rest bar or the row being logged. */
 export function Banner({ kind, title, detail, action, onDismiss }: BannerProps) {
   const { c, s, reduceMotion } = useTheme();
   const { bg, fg, icon } = tone[kind];

@@ -29,19 +29,21 @@ Listed once here; the blocks below name only what differs.
 ### 1. Set row — `SetRow`, `SetTableHead` · built
 
 ```
- Set      kg       Reps    Last
- [W]      40        10     40 × 10          [✓]     done: bold, solid tick
-  1      82.5        8     (medal) Heaviest [✓]     record: tag replaces last time
-  2     [82.5]     [ 8 ]   80 × 8           [✓]     next: 34-pt figures, fields, thick outline
-  3      82.5        8     80 × 7           [ ]     planned: light grey, thin outline
+ Set   Last             kg      Reps
+ [W]   40 × 10          40       10       [✓]     done: bold, tinted across the row, solid tick
+  1    (medal) Heaviest 82.5      8       [✓]     record: tag replaces last time
+  2    80 × 8           82.5      8       [ ]     planned: light grey, thin outline
+  3    80 × 7          [87.5]     8       [ ]     being typed: ring
 ```
+
+Same order as in the original: set, last time, values, tick (D46). All rows are 48 points high.
 
 | variant | differences |
 | --- | --- |
 | active (S13) | everything |
 | edit (S26) | all rows start as done; unticking is possible |
 | routine (S12) | no Last, no tick. Reps may be a range: `8–12` |
-| read-only (S14, S25) | no tick, no fields, ink values |
+| read-only (S14, S25) | no Last, no tick, no fields, ink values |
 
 **Columns** (`columnsFor`)
 
@@ -64,16 +66,15 @@ RPE appears only when switched on, only with reps, never in a routine. One dumbb
 | layout | when | looks like |
 | --- | --- | --- |
 | table | normal | as above |
-| under | Last would get less than 64 points, for example RPE on a 320-point phone | last time below the values |
-| blocks | text scale 1.5 and up | one outlined block per set: name, last time, one line per field, "Log set" button in the next one |
+| under | Last would get less than 64 points, for example RPE on a 320-point phone or a stopwatch beside two values | last time below the values |
+| blocks | text scale 1.5 and up | one outlined block per set: name, last time and tick on top, then one line per field |
 
 **States**
 
 | state | look | screen reader |
 | --- | --- | --- |
 | planned | regular weight, `pencil`, thin outline | "Set 3, kg: 82.5, not logged yet" |
-| next | 68 high, 34-point figures on `field`, thick outline with a tick inside | same, first in the actions |
-| done | bold, `ink`, solid tick | checkbox, checked |
+| done | bold, `ink`, the whole row on `done-row`, solid tick | checkbox, checked |
 | focused | 2-point ring; typed digits turn bold | keypad title says the field |
 | invalid | red outline and red value. Not possible: above 1,000 kg, reps above 999, 0 reps unless the set is to failure | "2000, check this value" |
 | empty | `–` | "empty" |
@@ -81,15 +82,15 @@ RPE appears only when switched on, only with reps, never in a routine. One dumbb
 | record | gold tag with medal and one word: Heaviest, Best set, Best max, Most reps, Longest | "Record" |
 | warm-up, failure, drop | framed W, F or D in place of the number, own colour | "Warm-up set" |
 | swiped | red area with a bin; release past halfway deletes, with Undo for 5 seconds | tick has the action "Delete set" |
-| timed set | play and pause button beside the tick; the time runs in the field | "Start stopwatch" |
+| timed set | play and pause button after Last until the set is logged; the time runs in the field | "Start stopwatch" |
 
 **Touch:** number opens the set sheet (S17); value opens the keypad; tick logs. All are at least 44 wide and as high as the row.
 
 **Ticking:** colour first, within 80 ms, then the tick grows from 70% in 140 ms, one light vibration, the sound if on. Saving happens before the colour changes, on the phone. Unticking needs no question and stops the rest only if it belongs to that set.
 
-**Speed:** `memo`, stable callbacks. A tick redraws two rows, the strip and the dock.
+**Speed:** `memo`, stable callbacks. A tick redraws one row, the figures on top and the rest bar.
 
-**Tokens:** surface, field, ink, pencil, record, focus, danger, `figure*` · **Used on** S12, S13, S14, S25, S26
+**Tokens:** surface, done-row, ink, pencil, record, focus, danger, `figure*` · **Used on** S12, S13, S14, S25, S26
 
 ### 2. Numeric keypad — `Keypad` · built
 
@@ -112,30 +113,30 @@ RPE appears only when switched on, only with reps, never in a routine. One dumbb
 | RPE | – | eight keys with words, and "No RPE" |
 
 - **States:** fresh (next digit replaces), typing (digits append), resting (time in the top row), last field (no Next), editing a logged set (Log reads Done), routine editor (Log reads Done).
-- **Opening:** the edited row scrolls to at least 16 points above the keypad. The keypad replaces the dock in the same place, with no slide for later fields.
+- **Opening:** the edited row scrolls to at least 16 points above the keypad. The keypad covers the rest bar in the same place, with no slide for later fields.
 - **Leaving:** the arrow, Log, or a tap elsewhere. All keep what was typed. Android's back button closes the keypad first.
 - **Hardware keyboard:** digits, `.` or `,`, Tab for Next, Return for Log, Escape to close.
 - **Screen reader:** opening moves focus to the title, "Weight, kg per hand, 82.5". Each key press reads the new value. Closing returns focus to the field.
 - **Large text:** the keypad does not grow past 1.3, or it would cover the row. Keys are 54 high already.
 - **Tokens:** bg, surface-raised, accent-soft, accent, rest · **Used on** S12, S13, S21, S26, S37
 
-### 3. Rest bar — `Dock`, `MiniDock` · built
+### 3. Rest bar — `RestBar`, `MiniBar` · built
 
-Part of the dock, so logging and resting share one place.
+```
+ [−15]          1:46          [+15]   [ Skip ]
+```
 
-| state | shows | main action |
+At the bottom of the workout, **only while resting**. The minimised workout is a second, smaller bar on top of the tab bar.
+
+| state | shows | action |
 | --- | --- | --- |
-| next | exercise, `82.5 kg × 8` | Log set |
-| resting | time left at 46 points, next set, `−15`, `+15`, skip | skip |
-| ready | "Ready, 0:13 over", next set | Log set |
-| finish | "All sets logged", totals | Finish |
+| resting | time left, `−15`, `+15`, Skip | tapping the time opens a picker |
+| over | the bar leaves with the sound and vibration as set | – |
 | minimised | name, strip, running time; in rest colour with time left while resting | opens the workout |
 
 - The filled part of the bar drains towards the start side. One transform on the interface thread, set from the end time, so it is right after any pause of the app.
 - **+15 and −15** change this rest only. Below zero it ends at once.
-- **End of rest:** sound and vibration as set, the bar turns white, "Ready". It never logs by itself. After 10 minutes over, the clock stops counting.
-- **Next is a drop set or a superset partner without rest:** no rest state at all.
-- **Paused workout:** the clock in the header shows a pause sign; the dock works as before.
+- It never logs by itself. A drop set or a superset partner without rest starts no rest.
 - **Screen reader:** the time is one element of type timer. It speaks at the start, at 10 seconds and at the end, not every second.
 - **Large text:** time on top, keys in a row below.
 - **Reduced motion:** the bar moves once a second.
@@ -145,6 +146,7 @@ Part of the dock, so logging and resting share one place.
 
 | component | what for | states | accessibility |
 | --- | --- | --- | --- |
+| **WorkoutFigures** · built | time, volume, sets and a small body picture above the workout | running, paused (time in grey). Large text: one line each, scrolls with the list | label and value read together |
 | **Strip** · built | the workout as bars; progress, then fingerprint | planned, next, done, record; on white, on rest colour, on a share card. Below 5 points per bar, outlines become pale solids | progress bar: "4 of 18 sets logged" |
 | **ExerciseFigure** · built | an exercise in two poses | start, end; 56, 136 and full width. **Part:** on S19 it moves between both; with reduced motion both stand side by side | image with the exercise name, or hidden beside a name |
 | **PlateBar** · built | one side of a loaded bar | any plates, empty bar | "25, 20, 15 and 1.25 per side" |
@@ -162,7 +164,7 @@ Part of the dock, so logging and resting share one place.
 
 ### Tab bar — `TabBar` · built
 - **variants** three or four tabs; side rail from 600 wide
-- **states** active (solid icon and full contrast), inactive (outline), dot for something new, dock above it
+- **states** active (solid icon and full contrast), inactive (outline), dot for something new, minimised workout above it
 - Tapping the active tab scrolls to the top, then returns to its first screen.
 - **a11y** "Train, tab, 2 of 3"; the dot is read as "new" · **large text** labels stop at 1.2; a long press shows the large label on iPhone
 
@@ -180,7 +182,8 @@ Part of the dock, so logging and resting share one place.
 ### Exercise card — `ExerciseCard` · built
 - **variants** logger, editor (no Last, no tick), summary (one line per set), superset member (coloured rail and "A1"), collapsed for sorting
 - **states** note, pinned note, warning (injury), rest off, trend up, holding or down
-- Name opens S19, dots open S18, rest and note sit in the footer beside "Add set".
+- Top to bottom as in the original: figure, name and dots; note; rest; the set table; "Add set" across the full width.
+- Name opens S19, dots open S18, the note is typed in place, rest opens a picker.
 - **a11y** name is a button with all its facts; sorting also through "Move up" and "Move down" in S18 · **large text** the figure is hidden, the name wraps
 
 ### Chip — `Chip` · built
@@ -244,7 +247,7 @@ Part of the dock, so logging and resting share one place.
 
 ### Banner — `Banner` · built
 - **variants** record, warning, offline, information, error
-- Slides in at the top below the header, never over the dock. A record leaves after 4 seconds; warnings stay. Several records at once become one: "3 records"
+- Slides in at the top below the header, never over the rest bar. A record leaves after 4 seconds; warnings stay. Several records at once become one: "3 records"
 - **a11y** read politely, without moving focus; with a screen reader on it stays until dismissed
 
 ### Share card — `ShareCard` · built
@@ -265,7 +268,7 @@ Part of the dock, so logging and resting share one place.
 
 ## Undo
 
-A quiet bar above the dock or tab bar, for 5 seconds: "Set deleted. Undo". It uses `Banner` in its information style. With a screen reader on it stays 15 seconds. For deleted sets, exercises and photos, folder changes and follows.
+A quiet bar above the rest bar or tab bar, for 5 seconds: "Set deleted. Undo". It uses `Banner` in its information style. With a screen reader on it stays 15 seconds. For deleted sets, exercises and photos, folder changes and follows.
 
 ## For developers
 

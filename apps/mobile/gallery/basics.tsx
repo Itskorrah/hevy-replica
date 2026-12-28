@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Section } from './Section';
 
 const nop = () => {};
-const tabs: Tab[] = [{ key: 'today', label: 'Today', icon: 'today' }, { key: 'train', label: 'Train', icon: 'train' }, { key: 'you', label: 'You', icon: 'you', badge: 2 }];
+const tabs: Tab[] = [{ key: 'home', label: 'Home', icon: 'home' }, { key: 'train', label: 'Train', icon: 'train' }, { key: 'you', label: 'You', icon: 'you', badge: 2 }];
 const wrap = { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' } as const;
 
 export function Actions() {

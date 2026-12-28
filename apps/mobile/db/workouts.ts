@@ -48,7 +48,7 @@ function assemble(store: Store, heads: (typeof workouts.$inferSelect)[]): Workou
 }
 
 /** Replaces the whole workout and queues it, all or nothing. */
-export function saveWorkout(store: Store, w: Workout, { holdMs, completedAt = {} }: { holdMs?: number; completedAt?: Record<string, number> } = {}): void {
+export function saveWorkout(store: Store, w: Workout, { completedAt = {} }: { completedAt?: Record<string, number> } = {}): void {
   atomically(store, () => {
     const head = {
       routineId: w.routineId, title: w.title, description: w.description || null,
@@ -65,7 +65,7 @@ export function saveWorkout(store: Store, w: Workout, { holdMs, completedAt = {}
       }).run();
       if (e.sets.length) store.db.insert(workoutSets).values(e.sets.map((s, i) => fromSet(s, e.id, i, completedAt[s.id] ?? null))).run();
     });
-    enqueue(store, 'workout', w.id, 'upsert', { holdMs });
+    enqueue(store, 'workout', w.id, 'upsert');
   });
 }
 

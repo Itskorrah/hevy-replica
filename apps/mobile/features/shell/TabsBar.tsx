@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t, type TextKey } from '../../lib/i18n';
 
 const TABS: { name: string; label: TextKey; icon: IconName }[] = [
-  { name: 'index', label: 'tabs.today', icon: 'today' },
+  { name: 'index', label: 'tabs.home', icon: 'home' },
   { name: 'train', label: 'tabs.train', icon: 'train' },
   { name: 'you', label: 'tabs.you', icon: 'you' },
 ];

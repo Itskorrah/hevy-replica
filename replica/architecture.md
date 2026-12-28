@@ -165,9 +165,8 @@ This is the most important data in the app.
 - SQLite runs with its write-ahead log and full synchronisation, so a dead battery costs at most the digits being typed.
 - Timers are stored as end times, never as counters. After a restart the clock is simply right.
 - On launch, an unfinished session opens again without a question. After 12 hours without a change the app asks whether to finish, continue or discard.
-- Finishing turns the session into a workout and an outbox row in one transaction. Nothing has to be confirmed first: the next screen (S23) shows the saved workout and edits it in place.
-- That outbox row is held until S23 closes, the app goes to the background, or 10 minutes pass. Others never see a workout before its owner did, and the first upload already has the title, photos and visibility.
-- "Not finished?" on S23 turns the workout back into a session, in one transaction, while the row is still held. After that it opens the editor (S26).
+- Finish opens the save screen (S23). The session stays where it is, with the title, notes and photos typed there, until Save turns it into a workout and an outbox row in one transaction. Being killed on S23 therefore loses nothing: the app opens there again.
+- Nothing uploads before Save, so others never see a workout before its owner did. After Save, changes go through the editor (S26).
 - Changing a value also changes later unticked sets of the same exercise that still hold the same carried-over value. Sets with a routine target of their own, and ticked sets, never change. This rule lives in `packages/core`.
 
 ### One command log for phone, lock screen and watch
