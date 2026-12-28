@@ -160,7 +160,7 @@ Items: settings, private profile, custom exercise, exercise preference, pinned n
 
 This is the most important data in the app.
 
-- It lives in its own local tables: `session`, `session_exercise`, `session_set`, `session_command`.
+- It lives in its own local table, `session`: the whole workout as one document in one row, so every change is a single atomic write and no diffing code can drop a set (decision D39). `session_commands` remembers which commands were applied.
 - Every change is written before the screen confirms it. Typing is saved after 300 ms, on leaving a field, on every tick and when the app goes to the background.
 - SQLite runs with its write-ahead log and full synchronisation, so a dead battery costs at most the digits being typed.
 - Timers are stored as end times, never as counters. After a restart the clock is simply right.

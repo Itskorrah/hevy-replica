@@ -1,0 +1,115 @@
+import type { LoadEntry, LoggedExercise, LoggedSet, Workout } from '@log/core';
+import { asc, desc, eq, inArray, lt } from 'drizzle-orm';
+import { atomically, type Store } from './client';
+import { enqueue } from './outbox';
+import { workoutExercises, workouts, workoutSets } from './schema';
+
+type SetRow = typeof workoutSets.$inferSelect;
+
+const toSet = (r: SetRow): LoggedSet => ({
+  id: r.id,
+  type: r.setType,
+  weight: r.weightKg === null ? null : { kg: r.weightKg, entered: r.weightEntered ?? r.weightKg, unit: r.weightUnit ?? 'kg' },
+  reps: r.reps,
+  durationS: r.durationS,
+  distance: r.distanceM === null ? null : { m: r.distanceM, entered: r.distanceEntered ?? r.distanceM, unit: r.distanceUnit ?? 'm' },
+  customMetric: r.customMetric,
+  rpe: r.rpe,
+});
+
+const fromSet = (s: LoggedSet, workoutExerciseId: string, position: number, completedAt: number | null) => ({
+  id: s.id, workoutExerciseId, position, setType: s.type,
+  weightKg: s.weight?.kg ?? null, weightEntered: s.weight?.entered ?? null, weightUnit: s.weight?.unit ?? null,
+  reps: s.reps, durationS: s.durationS,
+  distanceM: s.distance?.m ?? null, distanceEntered: s.distance?.entered ?? null, distanceUnit: s.distance?.unit ?? null,
+  customMetric: s.customMetric, rpe: s.rpe, completedAt,
+});
+
+/** Reads whole workouts with three queries, however many there are. */
+function assemble(store: Store, heads: (typeof workouts.$inferSelect)[]): Workout[] {
+  if (!heads.length) return [];
+  const exerciseRows = store.db.select().from(workoutExercises).where(inArray(workoutExercises.workoutId, heads.map((w) => w.id))).orderBy(asc(workoutExercises.position)).all();
+  const setRows = exerciseRows.length
+    ? store.db.select().from(workoutSets).where(inArray(workoutSets.workoutExerciseId, exerciseRows.map((e) => e.id))).orderBy(asc(workoutSets.position)).all()
+    : [];
+  const setsOf = Map.groupBy(setRows, (s) => s.workoutExerciseId);
+  const exercisesOf = Map.groupBy(exerciseRows, (e) => e.workoutId);
+  return heads.map((w) => ({
+    id: w.id, title: w.title, description: w.description ?? '', routineId: w.routineId,
+    startedAt: w.startedAt, endedAt: w.endedAt, timeZone: w.timeZone, localDate: w.localDate,
+    durationS: w.durationS, bodyWeightKg: w.bodyWeightKg,
+    exercises: (exercisesOf.get(w.id) ?? []).map((e): LoggedExercise => ({
+      id: e.id, exerciseId: e.exerciseId, name: e.exerciseName, type: e.exerciseType, equipment: e.equipment,
+      primaryMuscle: e.primaryMuscle, secondaryMuscles: e.secondaryMuscles, bodyweightFactor: e.bodyweightFactor,
+      loadEntry: e.loadEntry, supersetGroup: e.supersetGroup, restSeconds: e.restSeconds, note: e.notes ?? '',
+      sets: (setsOf.get(e.id) ?? []).map(toSet),
+    })),
+  }));
+}
+
+/** Replaces the whole workout and queues it, all or nothing. */
+export function saveWorkout(store: Store, w: Workout, { holdMs, completedAt = {} }: { holdMs?: number; completedAt?: Record<string, number> } = {}): void {
+  atomically(store, () => {
+    const head = {
+      routineId: w.routineId, title: w.title, description: w.description || null,
+      startedAt: w.startedAt, endedAt: w.endedAt, timeZone: w.timeZone, localDate: w.localDate,
+      durationS: w.durationS, bodyWeightKg: w.bodyWeightKg, editedAt: store.now(),
+    };
+    store.db.insert(workouts).values({ id: w.id, ...head }).onConflictDoUpdate({ target: workouts.id, set: head }).run();
+    store.db.delete(workoutExercises).where(eq(workoutExercises.workoutId, w.id)).run();
+    w.exercises.forEach((e, position) => {
+      store.db.insert(workoutExercises).values({
+        id: e.id, workoutId: w.id, exerciseId: e.exerciseId, exerciseName: e.name, exerciseType: e.type, equipment: e.equipment,
+        primaryMuscle: e.primaryMuscle, secondaryMuscles: e.secondaryMuscles, bodyweightFactor: e.bodyweightFactor,
+        loadEntry: e.loadEntry, position, supersetGroup: e.supersetGroup, restSeconds: e.restSeconds, notes: e.note || null,
+      }).run();
+      if (e.sets.length) store.db.insert(workoutSets).values(e.sets.map((s, i) => fromSet(s, e.id, i, completedAt[s.id] ?? null))).run();
+    });
+    enqueue(store, 'workout', w.id, 'upsert', { holdMs });
+  });
+}
+
+export function getWorkout(store: Store, id: string): Workout | null {
+  return assemble(store, store.db.select().from(workouts).where(eq(workouts.id, id)).all())[0] ?? null;
+}
+
+/** Newest first, a page at a time. */
+export function listWorkouts(store: Store, { limit = 20, before }: { limit?: number; before?: number } = {}): Workout[] {
+  const query = store.db.select().from(workouts).where(before === undefined ? undefined : lt(workouts.startedAt, before));
+  return assemble(store, query.orderBy(desc(workouts.startedAt)).limit(limit).all());
+}
+
+/** Every earlier session of one exercise, oldest first. Feeds previous values, records and graphs. */
+export interface ExerciseSession {
+  workoutId: string;
+  startedAt: number;
+  achievedAt: number;
+  routineId: string | null;
+  localDate: string;
+  bodyWeightKg: number | null;
+  loadEntry: LoadEntry;
+  sets: LoggedSet[];
+}
+
+export function exerciseSessions(store: Store, exerciseId: string): ExerciseSession[] {
+  const rows = store.db.select({ e: workoutExercises, w: workouts }).from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .where(eq(workoutExercises.exerciseId, exerciseId))
+    .orderBy(asc(workouts.startedAt), asc(workoutExercises.position)).all();
+  if (!rows.length) return [];
+  const setsOf = Map.groupBy(
+    store.db.select().from(workoutSets).where(inArray(workoutSets.workoutExerciseId, rows.map((r) => r.e.id))).orderBy(asc(workoutSets.position)).all(),
+    (s) => s.workoutExerciseId,
+  );
+  return rows.map(({ e, w }) => ({
+    workoutId: w.id, startedAt: w.startedAt, achievedAt: w.startedAt, routineId: w.routineId, localDate: w.localDate,
+    bodyWeightKg: w.bodyWeightKg, loadEntry: e.loadEntry, sets: (setsOf.get(e.id) ?? []).map(toSet),
+  }));
+}
+
+export function deleteWorkout(store: Store, id: string): void {
+  atomically(store, () => {
+    store.db.delete(workouts).where(eq(workouts.id, id)).run();
+    enqueue(store, 'workout', id, 'delete');
+  });
+}

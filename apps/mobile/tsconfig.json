@@ -1,5 +1,21 @@
 {
   "extends": "expo/tsconfig.base",
-  "compilerOptions": { "strict": true, "allowImportingTsExtensions": true, "noEmit": true },
-  "include": ["app", "gallery", ".expo/types/**/*.ts", "expo-env.d.ts"]
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "noUncheckedIndexedAccess": false,
+    "lib": [
+      "dom",
+      "es2024"
+    ]
+  },
+  "include": [
+    "app",
+    "gallery",
+    "db",
+    "test",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
 }

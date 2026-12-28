@@ -89,6 +89,10 @@ Last updated: 2026-12-29, end of Stage 3.
 | D36 | 2026-12-29 | Full-width exercise cards without frames; below text scale 1.5 a table, above it blocks | room for large numbers; large text stays usable |
 | D37 | 2026-12-29 | Charts run left to right in every language; colour always comes with a dash pattern | numbers and time stay readable for everyone |
 | D38 | 2026-12-29 | Working package names are `@log/*` and the bundle ID is a placeholder | the name comes in Stage 9. The bundle ID must be final before the first upload to a store |
+| D39 | 2026-12-29 | The workout in progress is one document in one row, not four tables | a tick is one atomic write; nothing diffs rows, so nothing can drop a set. History stays in normal tables |
+| D40 | 2026-12-29 | The first time an exercise is done sets its records without a medal or banner | "gold means a record": four banners for trying something new would mean nothing |
+| D41 | 2026-12-29 | Records for weight and short distance are weight and distance; for cardio "best time" is the fastest pace, kept beside longest distance and time | the original lists none for the first and is unclear on the second |
+| D42 | 2026-12-29 | Added `user_settings.later_sets_follow` to the schema | D30 says it can be switched off, and nothing stored that |
 
 ### Where we differ from the original on purpose
 

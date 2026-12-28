@@ -8,3 +8,4 @@ nodeLinker: hoisted
 # Not needed: prebuilt binaries are used.
 allowBuilds:
   "@parcel/watcher": false
+  better-sqlite3: false

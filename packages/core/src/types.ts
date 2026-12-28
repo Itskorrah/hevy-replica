@@ -109,3 +109,24 @@ export interface Session {
   updatedAt: number;
   exercises: SessionExercise[];
 }
+
+export type BarKind = 'standard' | 'ez' | 'short' | 'trap';
+
+/** A movement in the library: built in, or the person's own. */
+export interface Exercise {
+  id: string;
+  /** Null for the person's own exercises. */
+  slug: string | null;
+  name: string;
+  /** Other names people search for. */
+  aliases: string[];
+  type: ExerciseType;
+  equipment: Equipment;
+  primaryMuscle: Muscle;
+  secondaryMuscles: Muscle[];
+  bodyweightFactor: number;
+  loadEntry: LoadEntry;
+  barKind: BarKind | null;
+  metric: 'steps' | 'floors' | null;
+  archivedAt: number | null;
+}
