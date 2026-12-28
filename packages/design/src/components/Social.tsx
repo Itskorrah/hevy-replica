@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
-import type { StripSet } from '../logic/strip';
 import { radius, size, space, useTheme, type IconName } from '../theme';
 import { Icon } from '../ui/Icon';
 import { Press } from '../ui/Press';
 import { T } from '../ui/T';
+import type { Muscle } from '../art/body';
+import type { FigureSpec } from '../art/figure';
+import { BodyDiagram, type Load } from './BodyDiagram';
 import { IconButton } from './Button';
+import { ExerciseFigure } from './ExerciseFigure';
 import { Skeleton } from './Feedback';
-import { Strip } from './Strip';
 
 interface AvatarProps { name: string; uri?: string; big?: boolean }
 
@@ -83,13 +85,16 @@ interface PostProps {
   title: string;
   text?: string;
   stats: Stat[];
-  strip: StripSet[][];
-  exercises: { name: string; sets: string; record?: boolean }[];
+  /** Muscles worked, drawn front and back when there is no photo. */
+  muscles?: Partial<Record<Muscle, Load>>;
+  musclesLabel?: string;
+  exercises: { name: string; /** "4 sets". */ sets: string; figure?: FigureSpec; record?: boolean }[];
   more?: number;
   media?: Media[];
   liked?: boolean;
-  likes: number;
-  comments: number;
+  /** Left out, with their buttons, until social is on. */
+  likes?: number;
+  comments?: number;
   isPrivate?: boolean;
   /** Own history shows no author and no buttons. */
   plain?: boolean;
@@ -101,14 +106,14 @@ interface PostProps {
   onMenu?: () => void;
 }
 
-/** A finished workout, in the feed, on a profile or in your own history. The strip is its picture when there is no photo. */
+/** A finished workout, in the feed, on a profile or in your own history. The muscles are its picture when there is no photo. */
 export function WorkoutPost(p: PostProps) {
-  const { c, s } = useTheme();
+  const { c, s, large } = useTheme();
   return (
     <View style={[styles.post, { backgroundColor: c.surface }]}>
       {!p.plain && (
         <View style={styles.author}>
-          <Press onPress={p.onAuthor} accessibilityLabel={`${p.author}, ${p.when}`} style={styles.authorPress}>
+          <Press onPress={p.onAuthor} disabled={!p.onAuthor} accessibilityLabel={`${p.author}, ${p.when}`} style={styles.authorPress}>
             <Avatar name={p.author} uri={p.avatar} />
             <View style={styles.grow}><T kind="strong" numberOfLines={1}>{p.author}</T><T kind="small" color="textMuted">{p.when}</T></View>
           </Press>
@@ -122,25 +127,30 @@ export function WorkoutPost(p: PostProps) {
         </View>
         {p.plain && <T kind="small" color="textMuted">{p.when}</T>}
         {p.text && <T>{p.text}</T>}
-        <Strip groups={p.strip} height={36} live={false} />
         <StatRow stats={p.stats} />
+        {p.muscles && !p.media?.length && (
+          <View accessible accessibilityRole="image" accessibilityLabel={p.musclesLabel} style={[styles.muscles, { backgroundColor: c.field }]}>
+            <BodyDiagram side="front" height={132} loads={p.muscles} label="" />
+            <BodyDiagram side="back" height={132} loads={p.muscles} label="" />
+          </View>
+        )}
       </Press>
       {p.media && p.media.length > 0 && <MediaCarousel items={p.media} />}
       <View style={styles.lines}>
-        {p.exercises.map((e) => (
-          <View key={e.name} style={styles.exercise} accessible accessibilityLabel={`${e.name}, ${e.sets}${e.record ? `, ${s('set.record')}` : ''}`}>
-            <T style={styles.grow} numberOfLines={1}>{e.name}</T>
+        {p.exercises.map((e, i) => (
+          <View key={i} style={styles.exercise} accessible accessibilityLabel={`${e.sets} ${e.name}${e.record ? `, ${s('set.record')}` : ''}`}>
+            {e.figure && <ExerciseFigure spec={e.figure} pose="end" size={36} />}
+            <T style={styles.grow} numberOfLines={large ? 3 : 1}><T color="textMuted">{e.sets}</T>{`  ${e.name}`}</T>
             {e.record && <View style={[styles.medal, { backgroundColor: c.record }]}><Icon name="record" size={13} color="onRecord" filled /></View>}
-            <T kind="figureSm" color="textMuted">{e.sets}</T>
           </View>
         ))}
         {!!p.more && <T kind="small" color="textMuted">{s('post.more', { n: p.more })}</T>}
       </View>
-      {!p.plain && (
+      {!p.plain && (p.onShare || p.likes !== undefined) && (
         <View style={[styles.actions, { borderTopColor: c.border }]}>
-          <Action icon="heart" label={s(p.liked ? 'post.liked' : 'post.like')} count={p.likes} on={p.liked} onPress={p.onLike} />
-          <Action icon="comment" label={s('post.comment')} count={p.comments} onPress={p.onComment} />
-          <Action icon="share" label={s('post.share')} onPress={p.onShare} />
+          {p.likes !== undefined && <Action icon="heart" label={s(p.liked ? 'post.liked' : 'post.like')} count={p.likes} on={p.liked} onPress={p.onLike} />}
+          {p.comments !== undefined && <Action icon="comment" label={s('post.comment')} count={p.comments} onPress={p.onComment} />}
+          {p.onShare && <Action icon="share" label={s('post.share')} onPress={p.onShare} />}
         </View>
       )}
     </View>
@@ -171,6 +181,7 @@ const styles = StyleSheet.create({
   authorPress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   body: { paddingHorizontal: size.gutter, gap: space[2] },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  muscles: { flexDirection: 'row', justifyContent: 'center', gap: space[5], borderRadius: radius.md, paddingVertical: space[3] },
   lines: { paddingHorizontal: size.gutter, gap: 6, paddingBottom: space[2] },
   exercise: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   medal: { borderRadius: radius.sm, padding: 3 },

@@ -157,11 +157,15 @@ interface FieldProps {
   hint?: string;
   secure?: boolean;
   multiline?: boolean;
+  placeholder?: string;
+  autoFocus?: boolean;
+  maxLength?: number;
+  onBlur?: () => void;
   keyboard?: 'default' | 'email-address';
 }
 
 /** Text entry for forms. The label stays visible, and an error says what to do. */
-export function TextField({ label, value, onChange, error, ok, hint, secure, multiline, keyboard = 'default' }: FieldProps) {
+export function TextField({ label, value, onChange, error, ok, hint, secure, multiline, placeholder, autoFocus, maxLength, onBlur, keyboard = 'default' }: FieldProps) {
   const { c } = useTheme();
   const [focused, setFocused] = useState(false);
   const note = error ?? ok ?? hint;
@@ -173,7 +177,11 @@ export function TextField({ label, value, onChange, error, ok, hint, secure, mul
         value={value}
         onChangeText={onChange}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => { setFocused(false); onBlur?.(); }}
+        placeholder={placeholder}
+        placeholderTextColor={c.textMuted}
+        autoFocus={autoFocus}
+        maxLength={maxLength}
         secureTextEntry={secure}
         multiline={multiline}
         keyboardType={keyboard}

@@ -1,5 +1,5 @@
 import type { LoadEntry, LoggedExercise, LoggedSet, Workout } from '@log/core';
-import { asc, desc, eq, inArray, lt } from 'drizzle-orm';
+import { asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { enqueue } from './outbox';
 import { workoutExercises, workouts, workoutSets } from './schema';
@@ -78,6 +78,13 @@ export function listWorkouts(store: Store, { limit = 20, before }: { limit?: num
   const query = store.db.select().from(workouts).where(before === undefined ? undefined : lt(workouts.startedAt, before));
   return assemble(store, query.orderBy(desc(workouts.startedAt)).limit(limit).all());
 }
+
+export const countWorkouts = (store: Store): number => store.db.select({ n: sql<number>`count(*)` }).from(workouts).get()?.n ?? 0;
+
+/** Day and length of each workout from a day on, oldest first. */
+export const trainedSince = (store: Store, date: string): { id: string; localDate: string; durationS: number }[] =>
+  store.db.select({ id: workouts.id, localDate: workouts.localDate, durationS: workouts.durationS }).from(workouts)
+    .where(gte(workouts.localDate, date)).orderBy(asc(workouts.startedAt)).all();
 
 /** Every earlier session of one exercise, oldest first. Feeds previous values, records and graphs. */
 export interface ExerciseSession {

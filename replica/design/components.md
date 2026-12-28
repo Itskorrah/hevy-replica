@@ -193,8 +193,8 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 
 ### Workout post — `WorkoutPost` · built
 - **variants** feed, own history (no author), detail header
-- **states** liked, with media, only you, more than three exercises, hidden by moderation (own posts only, with the reason)
-- Order: who, title, text, strip, three figures, three exercises, actions. The strip replaces the original's image of the app.
+- **states** liked, with media, only you, more than three exercises, without social (no like or comment), hidden by moderation (own posts only, with the reason)
+- Order: who, title, text, three figures, photos or the muscles worked, three exercises with their drawing and set count, actions.
 - **a11y** one summary, then the actions as separate buttons
 
 ### Media carousel — `MediaCarousel` · built

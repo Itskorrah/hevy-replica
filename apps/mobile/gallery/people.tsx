@@ -1,4 +1,4 @@
-import { MediaCarousel, PlanCard, ShareCard, StatRow, WorkoutPost } from '@log/design';
+import { MediaCarousel, PlanCard, sampleFigures, ShareCard, StatRow, WorkoutPost } from '@log/design';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { finished } from './sample';
@@ -6,15 +6,15 @@ import { Section } from './Section';
 
 const nop = () => {};
 const stats = [{ label: 'Time', value: '58 min' }, { label: 'Volume', value: '7,420 kg' }, { label: 'Sets', value: '18' }];
-const exercises = [{ name: 'Barbell bench press', sets: '4 sets, 82.5 kg', record: true }, { name: 'Dumbbell shoulder press', sets: '3 sets, 2 × 22.5 kg' }, { name: 'Cable fly', sets: '3 sets, 15 kg' }];
+const exercises = [{ name: 'Barbell bench press', sets: '4 sets', figure: sampleFigures.benchPress, record: true }, { name: 'Dumbbell shoulder press', sets: '3 sets', figure: sampleFigures.overheadPress }, { name: 'Cable fly', sets: '3 sets' }];
 
 export function Social() {
   const [liked, setLiked] = useState(false);
   return (
     <>
-      <Section title="In the feed" flush><WorkoutPost author="Morgan Reyes" when="Yesterday at 18:20" title="Push day" text="Pauses felt better today." stats={stats} strip={finished} exercises={exercises} more={2} liked={liked} likes={liked ? 13 : 12} comments={3} onLike={() => setLiked(!liked)} onOpen={nop} onAuthor={nop} onComment={nop} onShare={nop} onMenu={nop} /></Section>
-      <Section title="With photos" flush><WorkoutPost author="Sam" when="Monday" title="Legs" stats={stats} strip={finished} exercises={exercises.slice(1)} likes={0} comments={0} media={[{ id: '1', kind: 'photo', alt: 'Photo' }, { id: '2', kind: 'video', alt: 'Video' }, { id: '3', kind: 'photo', state: 'failed', alt: 'Photo' }]} /></Section>
-      <Section title="In your own history" flush><WorkoutPost plain isPrivate author="" when="Saturday 26 December" title="Pull day" stats={stats} strip={finished} exercises={exercises.slice(0, 2)} likes={0} comments={0} onOpen={nop} /></Section>
+      <Section title="In the feed" flush><WorkoutPost author="Morgan Reyes" when="Yesterday at 18:20" title="Push day" text="Pauses felt better today." stats={stats} muscles={{ chest: 4, triceps: 2, shoulders: 2 }} musclesLabel="Chest, triceps and shoulders" exercises={exercises} more={2} liked={liked} likes={liked ? 13 : 12} comments={3} onLike={() => setLiked(!liked)} onOpen={nop} onAuthor={nop} onComment={nop} onShare={nop} onMenu={nop} /></Section>
+      <Section title="With photos" flush><WorkoutPost author="Sam" when="Monday" title="Legs" stats={stats} muscles={{ chest: 4, triceps: 2, shoulders: 2 }} musclesLabel="Chest, triceps and shoulders" exercises={exercises.slice(1)} likes={0} comments={0} media={[{ id: '1', kind: 'photo', alt: 'Photo' }, { id: '2', kind: 'video', alt: 'Video' }, { id: '3', kind: 'photo', state: 'failed', alt: 'Photo' }]} /></Section>
+      <Section title="In your own history" flush><WorkoutPost plain isPrivate author="" when="Saturday 26 December" title="Pull day" stats={stats} muscles={{ chest: 4, triceps: 2, shoulders: 2 }} musclesLabel="Chest, triceps and shoulders" exercises={exercises.slice(0, 2)} likes={0} comments={0} onOpen={nop} /></Section>
       <Section title="Figures with change"><StatRow big stats={[{ label: 'Workouts', value: '14', change: { direction: 'up', text: '3' } }, { label: 'Hours', value: '12.5', change: { direction: 'down', text: '1.5' } }, { label: 'Records', value: '6', change: { direction: 'same', text: 'same' } }]} /></Section>
       <Section title="Media" flush><MediaCarousel items={[{ id: '1', kind: 'photo', state: 'loading', alt: 'Photo' }]} height={120} /></Section>
     </>

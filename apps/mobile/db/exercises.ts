@@ -1,7 +1,9 @@
 import type { Exercise } from '@log/core';
+import { eq, sql } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { getMeta, setMeta } from './meta';
-import { exercises } from './schema';
+import { enqueue } from './outbox';
+import { exercisePrefs, exercises, workoutExercises, workouts } from './schema';
 
 type Row = typeof exercises.$inferSelect;
 
@@ -30,3 +32,27 @@ export function seedExercises(store: Store, list: Exercise[], version: number): 
 }
 
 export const allExercises = (store: Store): Exercise[] => store.db.select().from(exercises).all().map(fromRow);
+
+/** How often each exercise was done, and when last. */
+export function exerciseUse(store: Store): Map<string, { times: number; lastAt: number }> {
+  const rows = store.db.select({
+    id: workoutExercises.exerciseId,
+    times: sql<number>`count(distinct ${workoutExercises.workoutId})`,
+    lastAt: sql<number>`max(${workouts.startedAt})`,
+  }).from(workoutExercises).innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId)).groupBy(workoutExercises.exerciseId).all();
+  return new Map(rows.map(({ id, ...use }) => [id, use]));
+}
+
+export type ExercisePref = Pick<typeof exercisePrefs.$inferSelect, 'weightUnit' | 'restSeconds' | 'loadEntry'>;
+
+export const exercisePref = (store: Store, exerciseId: string): ExercisePref =>
+  store.db.select({ weightUnit: exercisePrefs.weightUnit, restSeconds: exercisePrefs.restSeconds, loadEntry: exercisePrefs.loadEntry })
+    .from(exercisePrefs).where(eq(exercisePrefs.exerciseId, exerciseId)).get() ?? { weightUnit: null, restSeconds: null, loadEntry: null };
+
+export function saveExercisePref(store: Store, exerciseId: string, patch: Partial<ExercisePref>): void {
+  const row = { ...patch, editedAt: store.now() };
+  atomically(store, () => {
+    store.db.insert(exercisePrefs).values({ exerciseId, ...row }).onConflictDoUpdate({ target: exercisePrefs.exerciseId, set: row }).run();
+    enqueue(store, 'exercise_pref', exerciseId, 'upsert');
+  });
+}

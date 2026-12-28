@@ -70,17 +70,19 @@ export function RestBar({ startedAt, endsAt, onAdjust, onSkip, onTime, bottomIns
 
 interface MiniProps extends StripProps {
   title: string;
+  /** Moved forward by the time spent paused. */
   startedAt: number;
+  pausedAt?: number | null;
   rest?: { startedAt: number; endsAt: number };
   onOpen: () => void;
 }
 
 /** The minimised workout. Sits directly on the tab bar and turns into the rest colour while resting. */
-export function MiniBar({ title, startedAt, rest, onOpen, groups }: MiniProps) {
+export function MiniBar({ title, startedAt, pausedAt, rest, onOpen, groups }: MiniProps) {
   const { c, s } = useTheme();
   const now = useNow(true, 500);
   const resting = rest !== undefined && rest.endsAt > now;
-  const time = resting ? clock(secondsLeft(rest.endsAt, now)) : clock(secondsSince(startedAt, now));
+  const time = resting ? clock(secondsLeft(rest.endsAt, now)) : clock(secondsSince(startedAt, pausedAt ?? now));
   const fg = resting ? 'onRest' : 'text';
   return (
     <Press
