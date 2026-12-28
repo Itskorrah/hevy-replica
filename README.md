@@ -2,7 +2,7 @@
 
 A mobile-first app for planning, logging and understanding strength training. It aims to match the feature depth of today's leading workout trackers, with its own name, design, content and improvements.
 
-**Status:** research, architecture and design finished; building the app is next. Today the app shows a gallery of its components, not a working tracker. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Status:** research, architecture, design and the app's foundations are finished; the workout logger is being built. You cannot log a workout yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## What is here
 
@@ -19,7 +19,8 @@ A mobile-first app for planning, logging and understanding strength training. It
 | [replica/schema.sql](replica/schema.sql) | server database |
 | [replica/design/](replica/design/README.md) | design guide, tokens, components, screens |
 | [packages/design](packages/design) | theme, shared components, drawings |
-| [apps/mobile](apps/mobile) | the Expo app, currently the component gallery |
+| [apps/mobile](apps/mobile) | the Expo app |
+| [packages/core](packages/core) | volume, records, streaks, units: every calculation |
 | [replica/build-plan.csv](replica/build-plan.csv) | milestone of every feature |
 
 ## Setup
