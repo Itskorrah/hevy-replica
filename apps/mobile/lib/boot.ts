@@ -1,6 +1,8 @@
+import { CONTENT_VERSION, exercises } from '@log/content';
 import { getCalendars, getLocales } from 'expo-localization';
 import type { Store } from '../db/client';
 import { openStore } from '../db/open';
+import { seedExercises } from '../db/exercises';
 import { ensureSettings } from '../db/settings';
 import { regionDefaults } from './region';
 import { resource } from './live';
@@ -14,6 +16,7 @@ export function boot(): void {
   if (store) return;
   const opened = openStore();
   ensureSettings(opened, region());
+  seedExercises(opened, exercises, CONTENT_VERSION);
   store = opened;
 }
 
