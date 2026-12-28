@@ -39,6 +39,7 @@ Last updated: 2026-12-28, end of Stage 1.
 | D5 | 2026-12-28 | Keep the full feature map, delivered in slices with the core logger first | the owner wants high parity, but the whole is XL |
 | D6 | 2026-12-28 | Commit with GitHub's no-reply address | the repo is public |
 | D7 | 2026-12-28 | Do not use `free-exercise-db` images | their origin is unknown |
+| D8 | 2026-12-28 | Continue development on the owner's Mac instead of Windows | the owner's choice; allows local iPhone, widget and watch builds |
 
 ## Blockers
 
@@ -48,9 +49,9 @@ None for Stage 2.
 
 | item | matters from | who |
 | --- | --- | --- |
-| The project sits in OneDrive. Syncing `node_modules` is slow and can lock files. Move the clone to a folder such as `C:\dev` before installing packages. | Stage 4 | Claude proposes, owner agrees |
-| Node.js, Java and the Android SDK are not installed. | Stage 4 | Claude |
-| No Mac. iPhone builds, widgets, Live Activities and the watch app need a cloud build service and a paid Apple Developer account. | Stages 2, 4 | owner for the account |
+| Keep the working copy out of iCloud Drive and OneDrive. Syncing `node_modules` is slow and can lock files. | Stage 2 | Claude |
+| The Mac's tools and versions are unknown. Follow "Set up the Mac" in `HANDOVER.md`. Xcode is a very large download. | Stages 2, 4 | Claude; owner for Xcode |
+| TestFlight and the App Store need a paid Apple Developer account. Simulator builds on the Mac do not. | before testing with others | owner |
 | Exercise media and text for several hundred exercises must be original or licensed. | Stages 2 to 4 | both |
 | Trainer and injury rules need review by a qualified person. | before Trainer ships | owner |
 | The public repository name contains a trademark. Consider renaming it or making it private. | any time, at latest Stage 9 | owner |
@@ -59,5 +60,5 @@ None for Stage 2.
 
 ## Next steps
 
-1. Owner opens a new chat and pastes the prompt from `HANDOVER.md`.
+1. Owner installs the 11 replica skills on the Mac, opens a new chat there and pastes the prompt from `HANDOVER.md`, section 12.
 2. Stage 2 resolves the questions listed there.

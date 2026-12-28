@@ -2,7 +2,7 @@
 
 What the original's screens look like, in our own words, taken from public marketing images. Use it to understand structure and density. Design our own look in Stage 3.
 
-The 24 captures behind these notes stay on the owner's computer, ignored by Git, because they show copyrighted UI. File names carry screen IDs from [recon.md](../recon.md). To see the originals, open the links below.
+The 24 captures behind these notes exist only on the owner's Windows computer, ignored by Git, because they show copyrighted UI. File names carry screen IDs from [recon.md](../recon.md). To see the originals, open the links below.
 
 Marketing images may be cropped, idealised or older than the current version.
 

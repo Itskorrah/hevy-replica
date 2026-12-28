@@ -15,6 +15,8 @@ Read, in this order:
 3. `PROJECT_STATUS.md`
 4. The outputs of earlier stages listed in `HANDOVER.md`
 
+The main development computer is a Mac. On a new computer, first follow "Set up the Mac" in `HANDOVER.md`.
+
 Then run `git status` and `git log --oneline -5`, and confirm the branch matches `origin/main`. The repository is the source of truth. Never rely on an earlier conversation.
 
 ## Workflow
@@ -90,7 +92,7 @@ This does not cover spending money, creating accounts with outside services, acc
 
 - `replica/features.csv`: `clone` is `yes`, `partial`, `no` or `skip`. `skip` needs a reason in notes. Mark `yes` only when it works end to end, all states included.
 - Screen and flow IDs (S01, F01) are permanent. Add new ones at the end; never renumber.
-- Score parity with: `py "$HOME/.claude/skills/replica-diff/parity.py" replica/features.csv`
+- Score parity with: `python3 ~/.claude/skills/replica-diff/parity.py replica/features.csv` (on Windows, `py` instead of `python3`)
 
 ### Commits
 
