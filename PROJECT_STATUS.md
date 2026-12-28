@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-28, end of Stage 2.
+Last updated: 2026-12-29, end of Stage 3.
 
 ## Stages
 
@@ -8,8 +8,8 @@ Last updated: 2026-12-28, end of Stage 2.
 | --- | --- | --- | --- |
 | 1 | Recon | **complete** 2026-12-28 | `replica/recon.md`, `features.csv`, `behaviour-rules.md`, `screens/README.md` |
 | 2 | Architect | **complete** 2026-12-28 | `replica/architecture.md`, `schema.sql`, `schema-test/`, `build-plan.csv` |
-| 3 | Design | **next** | |
-| 4 | Build | not started | |
+| 3 | Design | **complete** 2026-12-29 | `replica/design/`, `packages/design`, gallery in `apps/mobile` |
+| 4 | Build | **next** | |
 | 5 | Backend | not started | |
 | 6 | Test | not started | |
 | 7 | Diff | not started | |
@@ -18,7 +18,7 @@ Last updated: 2026-12-28, end of Stage 2.
 | 10 | Launch | not started | |
 | 11 | Deploy | not started | |
 
-**Parity score:** 0 of 100. No app code exists.
+**Parity score:** 0 of 100. Shared components and a gallery exist, but no feature works yet.
 
 ## Stage 1 results
 
@@ -33,8 +33,19 @@ Last updated: 2026-12-28, end of Stage 2.
 - Stack: Expo app with Swift and Kotlin system surfaces, SQLite on the phone, Supabase on the server
 - 49 public tables, 8 server-only tables, 7 filtered views, 34 routes, 12 milestones (M0 to M11)
 - All 39 flows, 59 screens and 226 counted features have a place; `build-plan.csv` lists each one
-- `schema.sql` runs on PostgreSQL 17.12. 73 checks and a test with two writers at once pass: `sh replica/schema-test/run.sh`
+- `schema.sql` runs on PostgreSQL 17.12. 76 checks and a test with two writers at once pass: `sh replica/schema-test/run.sh`
 - Not tested: a real Supabase project. The tests use stand-ins for its `auth` and `storage` parts
+
+## Stage 3 results
+
+- Design guide with answers to all 12 open questions: `replica/design/README.md`
+- One token file, generated into React Native, CSS, Tailwind 4, Swift and Kotlin. 130 colour pairs, none fails WCAG AA
+- All 26 component types specified and built, plus six of our own
+- Layouts and states for all 59 screens, the lock screen, notification, nine widgets and both watches
+- 41 tests; strict types and lint are clean
+- Seen on the iPhone 17 simulator in light, dark, large text and right to left. Set logging by dock and by keypad works in the gallery
+- Two schema fields added for dumbbell weights, with three new checks
+- **Not tested:** Android, iPad, a real phone, VoiceOver by ear. The Kotlin constants were not compiled. Widgets, watches and lock screen exist as designs only
 
 ## Decisions
 
@@ -66,14 +77,26 @@ Last updated: 2026-12-28, end of Stage 2.
 | D24 | 2026-12-28 | Trainer runs on the phone with fixed rules and stays switched off until an expert has reviewed it | free, offline, repeatable, safe |
 | D25 | 2026-12-28 | Minimum age 16 | avoids most children's data rules; confirm with a lawyer |
 | D26 | 2026-12-28 | Strava tokens stay on the phone | Apple forbids storing social network tokens elsewhere |
+| D27 | 2026-12-29 | Design idea "pencil and ink": planned is light or outlined, done is bold or solid | readable without colour, on every surface, cheap to draw |
+| D28 | 2026-12-29 | One dock at the bottom of a workout for log, rest and finish; no separate rest bar | the thumb stays in one place. Cost: exercise name shortens while resting |
+| D29 | 2026-12-29 | Finish saves at once; review happens on the saved workout; the upload waits up to 10 minutes | 3 taps plus 1 per set instead of 5 plus 1. Cost: a held outbox row and a way back |
+| D30 | 2026-12-29 | Changing a set changes later unticked sets that held the same carried-over value | saves retyping; can be switched off |
+| D31 | 2026-12-29 | Own keypad with a Log key and RPE in words | the row stays visible. Cost: we must handle hardware keyboards and screen readers ourselves |
+| D32 | 2026-12-29 | First tab is Today, not a feed; three tabs: Today, Train, You | useful without friends |
+| D33 | 2026-12-29 | Store "per dumbbell or total" per person and per logged exercise | old workouts keep their meaning. Changed `schema.sql` |
+| D34 | 2026-12-29 | Exercise drawings are generated from joint angles; the body diagram is one geometry | 420 exercises need data, not 840 drawings. Limit: side view only so far |
+| D35 | 2026-12-29 | Sofia Sans (OFL) and Phosphor icons (MIT), both bundled | clear figures, Cyrillic and Greek, small. Arabic, Vietnamese and East Asian text uses the system font |
+| D36 | 2026-12-29 | Full-width exercise cards without frames; below text scale 1.5 a table, above it blocks | room for large numbers; large text stays usable |
+| D37 | 2026-12-29 | Charts run left to right in every language; colour always comes with a dash pattern | numbers and time stay readable for everyone |
+| D38 | 2026-12-29 | Working package names are `@log/*` and the bundle ID is a placeholder | the name comes in Stage 9. The bundle ID must be final before the first upload to a store |
 
 ### Where we differ from the original on purpose
 
-Zero reps can be logged on a failed set. Progress photos allow front, side and back per day. Photos stay on the phone unless backup is on. A saved program does not count against the routine limit. Deleting a folder keeps its routines. Profiles start private.
+Zero reps can be logged on a failed set. Progress photos allow front, side and back per day. Photos stay on the phone unless backup is on. A saved program does not count against the routine limit. Deleting a folder keeps its routines. Profiles start private. No feed as the first screen, no survey before the first workout, no confetti, no offer during a workout.
 
 ## Blockers
 
-None for Stage 3.
+None for Stage 4. Milestone M4 needs decisions from the owner about accounts and the paid Apple programme.
 
 ## Risks and items for later
 
@@ -81,7 +104,10 @@ None for Stage 3.
 | --- | --- | --- |
 | The working copy is `~/dev/hevy-replica`. Keep it out of iCloud Drive and OneDrive. | always | Claude |
 | This Mac has 8 GB of memory. Never run the iPhone simulator and an Android emulator together. A real Android phone would help a lot. | Stage 4 | both |
-| Java, the Android SDK and the watchOS simulator are missing. | Stage 4 | Claude |
+| Java, the Android SDK and the watchOS simulator are missing. The design has never run on Android. | Stage 4, M0 | Claude |
+| Exercises that move sideways (lateral raise, side plank) need a front view of the figure. | Stage 4, exercise content | Claude |
+| Expo SDK 59 is expected in January 2027. Stay on 58 until M1 is done, then decide. | Stage 4 | Claude |
+| VoiceOver and TalkBack must be tried by ear, and the logger with sweaty hands in a gym. | M1 and M2 | both |
 | macOS 26.6 and Xcode 27 will probably be required for the App Store around April 2027. | before that date | owner |
 | Supabase, Expo, RevenueCat, Resend, Cloudflare and Sentry each need an account and accepted terms. | Stages 4 and 5 | owner approves each |
 | Apple Developer Program, 99 USD a year: needed for TestFlight, and probably for Apple sign-in and push. | milestone M4 | owner |
@@ -97,4 +123,4 @@ None for Stage 3.
 ## Next steps
 
 1. Owner opens a new chat and pastes the prompt from `HANDOVER.md`, section 11.
-2. Stage 3 creates the design tokens, component specifications and first shared components.
+2. Stage 4 starts with milestone M0 (foundations and three small proofs), then M1, the thin slice of the core loop.

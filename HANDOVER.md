@@ -1,38 +1,38 @@
-# Handover: Stage 3 next
+# Handover: Stage 4 next
 
-Written 2026-12-28, at the end of Stage 2. This file assumes the reader knows nothing about the project. Everything needed is in this repository.
+Written 2026-12-29, at the end of Stage 3. This file assumes the reader knows nothing about the project. Everything needed is in this repository.
 
 ## 1. Summary
 
 - **Goal:** a comprehensive, mobile-first alternative to the Hevy workout tracker, with its own name, design and content.
-- **Done:** Stage 1, research. Stage 2, architecture and database schema. Both checked and pushed.
-- **Next:** Stage 3, `/replica-design`: design tokens, component specifications, first shared components.
-- **Not decided yet:** product name, brand, prices and free limits. There is no app code.
+- **Done:** Stage 1, research. Stage 2, architecture and database schema. Stage 3, design with shared components in code.
+- **Next:** Stage 4, `/replica-build`: the app itself, in milestones.
+- **What runs today:** a gallery of the components on the iPhone simulator. No feature works yet, so parity is 0.
+- **Not decided yet:** product name, brand, prices and free limits.
 - **Repository:** https://github.com/Itskorrah/hevy-replica, branch `main`, public.
 
 ## 2. Steps for the owner
 
 1. Open a new Claude chat in the folder `~/dev/hevy-replica`.
 2. Paste the whole prompt from section 11.
-3. Optional: copy the 24 reference screenshots from the Windows computer into `replica/screens/`. They help in Stage 3 but are not required. Git ignores them, and they must stay out of it.
 
-Nothing has to be bought or signed up for in Stage 3.
+Nothing has to be bought for milestones M0 to M3. Installing the Android SDK means accepting Google's licence; Claude will ask you at that point. Stage 4 is large and will probably need several chats. Each one ends with a prompt for the next.
 
 ## 3. The Mac
 
-Set up and checked on 2026-12-28.
+Checked on 2026-12-29.
 
 | item | state |
 | --- | --- |
 | Working copy | `~/dev/hevy-replica` |
 | macOS, chip, memory | 26.5, Apple M2, 8 GB |
 | Xcode | 26.6, simulators for iOS 26.2 and 26.5 |
-| Node, pnpm, Git, GitHub CLI, CocoaPods | installed |
+| Node 24, pnpm 11, Git, GitHub CLI, CocoaPods | installed |
 | Python | `python3`, 3.9.6 |
 | PostgreSQL | 17.12 for the schema tests, in `/opt/homebrew/opt/postgresql@17`. Version 14 also runs on this Mac for other work; leave it alone |
 | All 11 replica skills | installed in `~/.claude/skills/` |
-| Push to GitHub | works |
-| Missing until Stage 4 | Java, Android SDK, watchOS simulator, Supabase tools |
+| Gallery app | installed on the iPhone 17 simulator (iOS 26.5) |
+| **Missing** | Java, Android SDK, watchOS simulator, Supabase tools, Maestro |
 
 **Memory is the tight limit.** Never run the iPhone simulator and an Android emulator at the same time.
 
@@ -46,22 +46,31 @@ git config user.email "213258880+Itskorrah@users.noreply.github.com"
 Checks that should pass:
 
 ```bash
-gh auth status
-git push --dry-run origin main
-python3 ~/.claude/skills/replica-diff/parity.py replica/features.csv
+pnpm install
+pnpm check
 sh replica/schema-test/run.sh
+python3 ~/.claude/skills/replica-design/contrast.py replica/design/tokens.json
+python3 ~/.claude/skills/replica-diff/parity.py replica/features.csv
+git push --dry-run origin main
 ```
 
-Expected: signed in as Itskorrah; no push error; parity 0.0 with 226 features counted and 84 must-haves open; 73 checks passed plus one for two writers at once.
+Expected: types, lint, 41 tests and the token check are clean; 76 schema checks plus one for two writers at once; 130 colour pairs with 0 failures; parity 0.0 with 226 features counted and 84 must-haves open; no push error.
 
-If GitHub drops the connection, try again. It happened once in Stage 2 and worked on the next attempt.
+**Run the gallery:**
+
+```bash
+cd apps/mobile && LANG=en_US.UTF-8 npx expo run:ios --device "iPhone 17"
+```
+
+The first build takes several minutes. Later, `npx expo start --dev-client` is enough. `LANG` is needed, or CocoaPods fails.
 
 ## 4. What is not in the repository
 
 | item | effect | what to do |
 | --- | --- | --- |
-| 24 reference screenshots | Helpful in Stages 3 and 7, not required | See section 2, or use the links in `replica/screens/README.md` |
+| 24 reference screenshots | Helpful, not required. They are on the owner's Windows computer | Use the notes and links in `replica/screens/README.md` |
 | The replica skills | Every stage needs them | Installed on this Mac. Do not commit them here |
+| `apps/mobile/ios`, `node_modules` | Generated | `pnpm install`, then `expo run:ios` |
 | Earlier conversations | None | Their findings are in the files below |
 | Secrets | None exist yet | Later: ignored `.env` files, never Git |
 
@@ -69,87 +78,95 @@ If GitHub drops the connection, try again. It happened once in Stage 2 and worke
 
 1. `CLAUDE.md`: rules, workflow, standards
 2. `HANDOVER.md`: this file
-3. `PROJECT_STATUS.md`: decisions D1 to D26 and risks
-4. `replica/recon.md`: screens, flows, components
-5. `replica/architecture.md`: stack, system surfaces, limits, build order
-6. `replica/screens/README.md`: layouts of the original
+3. `PROJECT_STATUS.md`: decisions D1 to D38 and risks
+4. `replica/architecture.md`: stack, code layout, sync, calculations, build order
+5. `replica/design/README.md`: design idea, colour, type, answers to the open questions
+6. `replica/design/screens.md` and `components.md`: what each screen and component does in every state
 7. `replica/behaviour-rules.md`: exact calculations and limits
-8. `replica/features.csv` and `replica/build-plan.csv`: features and milestones
-9. `replica/schema.sql`: only when a field or limit matters
+8. `replica/features.csv` and `replica/build-plan.csv`: features and their milestones
+9. `replica/recon.md`: flows F01 to F39 and screen details
+10. `replica/schema.sql` when working on data; `replica/design/surfaces.md` for M6 and M10
 
-## 6. What Stage 2 decided
+## 6. What Stage 3 made
 
-The full reasoning is in `replica/architecture.md`. This is the short version.
-
-- **App:** Expo and React Native for iPhone and Android. Swift for the Live Activity, widgets and Apple Watch. Kotlin for the Android workout service and Wear OS.
-- **Data:** a local SQLite database serves every screen about your own training. A small sync of our own copies whole workouts and routines to Supabase.
-- **Privacy:** closed base tables, filtered views, social off at first and then private by default.
-- **Money:** store billing through RevenueCat.
-- **Size:** 57 tables, 34 routes, 12 milestones. M1 is a thin slice of the core loop. After M5 it is a complete tracker for one person.
-
-**Tested:** the schema on PostgreSQL 17.12, and the one-rep max formulas against the documented table.
-**Not tested:** a real Supabase project, any app code, any native surface.
-
-## 7. What matters for design
-
-| fact | effect on the design |
+| part | where |
 | --- | --- |
-| Five surfaces share one look: React Native, SwiftUI, Kotlin, web, share images | `tokens.json` is the only source. A generator makes a typed theme, CSS and Tailwind, and constants for Swift and Kotlin |
-| React Native uses its own StyleSheet | The Tailwind mapping is for the web pages only |
-| A tick must respond in under 100 ms | Row feedback must be cheap to draw: colour and one small movement |
-| On a locked iPhone, Live Activity buttons wait until the phone is unlocked | Show clearly what works; the rest time must be readable without touching |
-| A Live Activity carries 4 KB and lasts 8 hours | Show the next set, not the whole workout |
-| Android live notifications allow no custom layout | Design with title, text, progress and up to three actions |
-| No account is needed to start | The first screen leads to a first workout, not to a form |
-| Social is off at first | Home must be useful with no friends |
-| Every exercise has a muscle diagram and two line drawings | Define one drawing style that can be made 840 times |
-| Eight exercise types plus a custom metric change the columns | The set row needs a layout for each |
-| Volume is shown without body weight to others | Two labels are needed, so nobody thinks a number is wrong |
-| Text may be 30% longer in other languages, or run right to left | Use start and end, never left and right |
+| Tokens, the only source of colours, sizes and motion | `replica/design/tokens.json`, then `pnpm generate` |
+| Theme, text, touch, icons | `packages/design/src/theme`, `ui` |
+| All 26 component types and six of our own | `packages/design/src/components`, `charts` |
+| Pure rules: set table layouts, keypad typing, strip, chart scales | `packages/design/src/logic`, tested |
+| Drawings from data: body diagram, exercise figures | `packages/design/src/art` |
+| Constants for Swift and Kotlin | `packages/design/native` |
+| Gallery with 13 pages | `apps/mobile/gallery` |
 
-## 8. What Stage 3 must produce
+The idea in one line: **pencil and ink.** Planned sets are light and outlined, done sets are bold and solid. The *strip* shows a workout as bars, one per set. The *dock* at the bottom holds Log, rest and Finish.
 
-- `replica/design/tokens.json`, from the skill's template: colour roles, type, spacing, radius, shadow, motion, for light and dark
-- `replica/design/tokens.css` and the Tailwind mapping, for the web pages
-- `replica/design/components.md`: all 26 component types with every state
-- `replica/design/screens.md`: a layout for each screen S01 to S59 with its states. Our addition, because this app has far more screens than components
-- `packages/design`: the generator, the typed theme and the shared components, with a gallery in a minimal Expo app at `apps/mobile`. This starts the workspace that milestone M0 completes
-- A contrast report with no AA failures, for light and for dark: `python3 ~/.claude/skills/replica-design/contrast.py replica/design/tokens.json`
+**Seen on the iPhone 17 simulator:** every gallery page in light, dark and large text, the main ones right to left. Logging by dock and by keypad works there with sample data.
 
-Use the newest stable Expo version. On 2026-12-28 that was SDK 58, with 59 expected in early January 2027.
+**Not tested:** Android, iPad, a real phone, VoiceOver by ear, the Kotlin constants in a compiler.
 
-## 9. Questions Stage 3 must settle
+## 7. What Stage 4 must do
 
-1. **Character.** What makes this look like its own product while staying as fast and quiet as a logger must be?
-2. **The set row.** One layout per exercise type, with optional RPE. What happens at the largest text sizes, when a table no longer fits?
-3. **Speed of logging.** The number to beat is 5 taps plus 1 per set for repeating a routine. Which taps can go?
-4. **The keypad.** Plate steps, copying the last value, moving to the next field, RPE, the plate calculator.
-5. **Rest.** How the rest bar, the minimised workout and the tab bar share the bottom of the screen.
-6. **First run.** From opening the app to the first ticked set without an account, and when to offer one.
-7. **Home without friends.**
-8. **One or two dumbbells.** How the app shows which weight is meant.
-9. **Drawings.** The style and size of the body diagram and exercise drawings, and how they are made.
-10. **Unticked sets, record banner, conflicts and sync state.** Quiet, clear patterns.
-11. **Charts.** One family for line, bar, radar and calendar that also works for colour-blind people.
-12. **Tablet and foldable phones.** At least how the main screens use the space.
+Stage 4 covers M0 to M9 in the order of `architecture.md`, "Build order"; the server side of M4, M7 and M9 is finished in Stage 5. M10 needs the watchOS simulator.
+
+**Start with M0, then M1. Do not begin another milestone before the "Done when" line of the current one is met.**
+
+M0 in detail:
+
+1. Install Java and the Android command-line tools. Ask the owner before accepting Google's licence. Run the gallery once on Android and fix what differs.
+2. `packages/core`: volume, one-rep max, records, streaks, units, "later sets follow". Every example in `behaviour-rules.md` becomes a test.
+3. Local database with migrations and an outbox table.
+4. App shell: S01 and empty S05, S10, S11, S44, with the real tab bar. Move the gallery behind a development-only route.
+5. Checks on every push with GitHub Actions.
+6. Three small proofs: a watch target that builds, a Live Activity button with the app closed, an Android alarm with the screen off. If one fails, choose a fallback and record it.
+
+M1 is the core loop end to end: start, add, log, kill the app, carry on, finish, see it in the history. The kill test must lose nothing in 100 runs, and ticking must stay under 100 ms.
+
+For every screen:
+
+- all states from `screens.md`, seen in light, dark and large text
+- update `clone` in `features.csv` in the same commit
+- one line in `replica/build-log.md`
+- a screenshot in `replica/clone-screens/`, sample data only
+
+## 8. Adapting the build skill
+
+`/replica-build` is written for web apps. For this project:
+
+| the skill says | do this instead |
+| --- | --- |
+| 390 and 1440 pixels wide | iPhone 17, a small phone (375 points or less), and a tablet width once per milestone |
+| semantic HTML, keyboard | roles, labels and actions for VoiceOver and TalkBack |
+| commit `build: S07 …` | the commit style in `CLAUDE.md` |
+| look at the reference screenshot | follow `replica/design/screens.md`; ours is a different design on purpose |
+
+## 9. Things the design leaves to the code
+
+- Sound, vibration, saving, scrolling the edited row into view, moving screen reader focus to the keypad and back, spoken rest time, value limits, hardware keyboard, Undo, timing of banners. The rules are in `components.md`.
+- Pieces marked "part" in `components.md`.
+- `useReducedMotion` reads the setting when the app starts. Listen for changes.
+- Front view of the exercise figure, for sideways movements. 420 exercises need poses, names and texts; start this content next to M1.
+- `apps/mobile/app.json` has a placeholder name and bundle ID. Fine for simulators. They must be final before the first upload to a store.
 
 ## 10. Risks to keep in view
 
-- **Do not copy the look.** The original's signature blue, layout and wording must not come back by habit. Its screens show what to include, not how it should look.
-- **Exercise content.** 420 exercises need names, texts and drawings. Stage 3 sets the style; the work starts next to milestone M1.
-- **Contrast in the gym.** Sweat, glare and arm's length. Prefer large numbers and strong contrast.
-- **Public repository name.** It contains a registered trademark. The owner may rename it at any time. If the address changes, update the remote and these documents.
+- **Losing a set** is the worst fault this app can have. Save first, then draw the tick.
+- **A held upload.** Finish saves at once, but the outbox row waits for S23, the background, or 10 minutes. Test the app being killed in between.
+- **Dumbbell weights.** `load_entry` changes volume. One function in `packages/core`, nowhere else.
+- **Do not copy the look or the words** of the original. "hevy" stays out of code and user-facing text.
+- **Expo SDK 59** is expected in January 2027. Stay on 58 until M1 is done.
+- **Public repository name** contains a registered trademark. The owner may rename it at any time. If the address changes, update the remote and these documents.
 - **Trainer and injury rules** need review by a qualified person before release.
 - **Legal reading.** The notes on terms in `recon.md` and `architecture.md` are not legal advice.
 
-When finished, follow "End of every stage" in `CLAUDE.md`. Rewrite this file for Stage 4 and keep section 3 up to date.
+When finished, or when the chat gets long at the end of a milestone, follow "End of every stage" in `CLAUDE.md`. Rewrite this file for what comes next and keep section 3 up to date.
 
 ## 11. Prompt for the next chat
 
 ```text
-/replica-design
+/replica-build
 
-Complete Stage 3: Design for this project. Stage 1 (recon) and Stage 2 (architecture) are finished and pushed.
+Start Stage 4: Build for this project. Stage 1 (recon), Stage 2 (architecture) and Stage 3 (design) are finished and pushed.
 
 Repository: https://github.com/Itskorrah/hevy-replica (branch main, public)
 Working copy on this Mac: ~/dev/hevy-replica
@@ -158,37 +175,42 @@ Start here:
 - Work in ~/dev/hevy-replica. If it is missing, clone the repository to that path. Do not put it in iCloud Drive or OneDrive.
 - Pull the latest main, run git status and git log --oneline -5, and confirm that main matches origin/main.
 - Confirm that the commit address is the GitHub no-reply address given in HANDOVER.md, and that you can push.
+- Run the checks in HANDOVER.md section 3 and confirm the expected results.
 - If something needs my password or a browser sign-in, tell me the exact step and wait.
 
 Then read these files in full:
 1. CLAUDE.md (vision, rules, workflow, standards)
-2. HANDOVER.md (current state and what this stage must settle)
+2. HANDOVER.md (current state and what this stage must do)
 3. PROJECT_STATUS.md (decisions, risks, next steps)
-4. replica/recon.md (screens, flows, components)
-5. replica/architecture.md (stack, system surfaces, limits, build order)
-6. replica/screens/README.md (layout notes)
-7. replica/behaviour-rules.md (what the logger must show and do)
-8. replica/features.csv and replica/build-plan.csv (features and milestones)
+4. replica/architecture.md (stack, code layout, sync, calculations, build order)
+5. replica/design/README.md, components.md and screens.md (how everything looks and behaves)
+6. replica/behaviour-rules.md (exact calculations and limits)
+7. replica/features.csv and replica/build-plan.csv (features and milestones)
+8. replica/recon.md (flows and screen details)
+9. replica/schema.sql and replica/design/surfaces.md when you reach data and system surfaces
 
 The repository is the source of truth. Do not rely on any earlier conversation, and do not ask me to rebuild context.
 
-The goal is a comprehensive, fully functional, mobile-first alternative to the Hevy mobile app, with high functional parity and its own identity. You have creative freedom over the design. Be thorough; do not design a superficial MVP. Make it look and feel like its own product, not a recoloured copy.
+The goal is a comprehensive, fully functional, mobile-first alternative to the Hevy mobile app, with high functional parity and its own identity. Be thorough; do not build a superficial MVP.
 
 In this stage:
-- Follow the replica-design skill and produce every deliverable it asks for, adapted to a mobile app as HANDOVER.md explains: replica/design/tokens.json, tokens.css, the Tailwind mapping, components.md, the shared components in code with a gallery screen, and a contrast report with zero AA failures in light and dark.
-- Settle every question listed in HANDOVER.md under "Questions Stage 3 must settle".
-- Specify all 26 component types from recon.md with every state, screen reader behaviour, large text, 44-point touch targets and reduced motion. Give the set row, the numeric keypad and the rest bar the most care.
-- Design the core loop first (S11, S13, S16, S23, S24), then give every other screen, S01 to S59, a layout with its empty, loading, error and offline states.
-- Include the Live Activity, the Android workout notification, widgets and the watch, within the limits in architecture.md.
-- Run the component gallery on the iPhone simulator, look at it in light, dark and large text, and fix what is wrong. Never run an Android emulator at the same time; this Mac has 8 GB of memory.
-- Use an openly licensed icon set and font, and record their licences. Use a neutral placeholder for the brand colour; the final identity comes in Stage 9.
+- Follow the replica-build skill, adapted to a mobile app as HANDOVER.md section 8 explains.
+- Build in the milestone order of architecture.md: M0 Foundations first, then M1, the thin slice of the core loop, then M2 and onwards. Finish each milestone's "Done when" line before starting the next.
+- Use the components and tokens from packages/design and follow replica/design/screens.md. Build a missing component in the gallery first.
+- Logging must work with no network and survive the app being killed. Test that with every change to the logger.
+- Keep all calculations in packages/core, with every example from behaviour-rules.md as a test.
+- Give every screen its empty, loading, error and offline states, screen reader labels and large text. Look at it on the iPhone simulator in light, dark and large text and fix what is wrong. Never run an Android emulator at the same time; this Mac has 8 GB of memory.
+- Update the clone column in replica/features.csv in the same commit as the feature, and keep replica/build-log.md. Mark a feature "yes" only when it works end to end.
+- Commit in small steps, one screen or feature each, with pnpm check passing, and push regularly.
 - Record significant decisions and trade-offs in PROJECT_STATUS.md.
 
-You are authorised to work autonomously, install necessary development dependencies, create and modify project files, run tests, commit changes and push to GitHub without requesting approval for routine development activities. Ask me before spending money, creating accounts with outside services or accepting legal terms.
+You are authorised to work autonomously, install necessary development dependencies, create and modify project files, run tests, commit changes and push to GitHub without requesting approval for routine development activities. Ask me before spending money, creating accounts with outside services or accepting legal terms, including the Android SDK licence.
 
 Do not commit secrets, credentials or personal data. Do not use a Hevy account, the Hevy API, or any of its code, assets, text or branding. Keep to the limits in CLAUDE.md.
 
-Do not build app screens, data storage or a backend. Stage 4 is /replica-build and happens in a separate chat.
+Do not start Stage 5. The production backend is /replica-backend and happens in a separate chat. A local Supabase for M1 is part of this stage.
+
+This stage is large. If it does not fit in one chat, stop at the end of a milestone, do the full handover below, and give me the exact prompt that continues Stage 4 with /replica-build. Do not mark the stage complete until every milestone assigned to Stage 4 is done.
 
 At the end, follow the mandatory handover in CLAUDE.md:
 1. Verify that all required deliverables are complete.
@@ -196,7 +218,7 @@ At the end, follow the mandatory handover in CLAUDE.md:
 3. Commit and push all relevant changes to GitHub.
 4. Verify that the push succeeded by comparing the local and remote commit hashes.
 5. Report what was accomplished, any outstanding issues and the commit reference.
-6. Give me the exact, complete, copy-and-paste-ready prompt for the next chat, starting with /replica-build, and save the same prompt in HANDOVER.md.
+6. Give me the exact, complete, copy-and-paste-ready prompt for the next chat, starting with /replica-build if Stage 4 continues or /replica-backend if it is complete, and save the same prompt in HANDOVER.md.
 7. Make sure that prompt tells the next session to read the project documentation, continue from the current state and follow these same handover requirements.
 8. Stop and wait for me to start the next stage.
 

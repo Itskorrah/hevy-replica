@@ -2,7 +2,7 @@
 
 A mobile-first app for planning, logging and understanding strength training. It aims to match the feature depth of today's leading workout trackers, with its own name, design, content and improvements.
 
-**Status:** research and architecture finished, design next. There is no app to run yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Status:** research, architecture and design finished; building the app is next. Today the app shows a gallery of its components, not a working tracker. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## What is here
 
@@ -17,15 +17,32 @@ A mobile-first app for planning, logging and understanding strength training. It
 | [replica/screens/README.md](replica/screens/README.md) | layout notes |
 | [replica/architecture.md](replica/architecture.md) | stack, sync, routes, privacy, costs, build order |
 | [replica/schema.sql](replica/schema.sql) | server database |
+| [replica/design/](replica/design/README.md) | design guide, tokens, components, screens |
+| [packages/design](packages/design) | theme, shared components, drawings |
+| [apps/mobile](apps/mobile) | the Expo app, currently the component gallery |
 | [replica/build-plan.csv](replica/build-plan.csv) | milestone of every feature |
 
 ## Setup
 
-Today you need only Git, plus Python 3 for the parity score:
+You need Node 24, pnpm 11, and for the iPhone app a Mac with Xcode 26 and CocoaPods.
 
 ```
 git clone https://github.com/Itskorrah/hevy-replica.git
+cd hevy-replica
+pnpm install
+pnpm check
 ```
+
+`pnpm check` runs types, lint, tests and the token check side by side.
+
+To see the gallery on the iPhone simulator (the first build takes several minutes):
+
+```
+cd apps/mobile
+LANG=en_US.UTF-8 npx expo run:ios
+```
+
+After changing `replica/design/tokens.json`, run `pnpm generate`.
 
 To check the database schema on a throwaway server, install PostgreSQL 17 (`brew install postgresql@17`) and run:
 
@@ -33,7 +50,9 @@ To check the database schema on a throwaway server, install PostgreSQL 17 (`brew
 sh replica/schema-test/run.sh
 ```
 
-App setup instructions arrive with the first code.
+## Third-party material
+
+Sofia Sans is used under the SIL Open Font License 1.1, Phosphor Icons under the MIT License. Both licence texts are in `packages/design/assets`. All drawings are our own.
 
 ## Independence
 

@@ -87,7 +87,9 @@ This does not cover spending money, creating accounts with outside services, acc
 - Keep user-facing text in translation files from the first screen.
 - Follow `replica/architecture.md`. Change a decision there and in `PROJECT_STATUS.md` before changing the code.
 - After any change to `replica/schema.sql`, `sh replica/schema-test/run.sh` must pass. Add a check for every new access rule.
-- Lint, type-check and tests must pass before each commit. Make one commit per screen or feature.
+- `pnpm check` (lint, types, tests, generated tokens) must pass before each commit. Make one commit per screen or feature.
+- Follow `replica/design/`. Use components and tokens from `@log/design`; never raw colours, font names or sizes in a screen. A new component is built in the gallery first and gets its block in `components.md`.
+- Look at every screen on the simulator in light, dark and large text before calling it done.
 - Update the `clone` column in `replica/features.csv` in the same commit as the feature.
 
 ### Tracking files
