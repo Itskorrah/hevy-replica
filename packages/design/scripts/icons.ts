@@ -1,0 +1,20 @@
+/** Our icon names, mapped to Phosphor files (MIT). Add here, then run `pnpm generate`. */
+export const icons = {
+  today: 'house-simple', train: 'barbell', you: 'user', coach: 'chalkboard-teacher',
+  check: 'check-fat', plus: 'plus', minus: 'minus', close: 'x', back: 'caret-left', forward: 'caret-right',
+  down: 'caret-down', up: 'caret-up', more: 'dots-three', drag: 'dots-six-vertical',
+  timer: 'timer', clock: 'clock', play: 'play', pause: 'pause', skip: 'skip-forward', backspace: 'backspace',
+  search: 'magnifying-glass', filter: 'sliders-horizontal', settings: 'gear-six',
+  note: 'note-pencil', pin: 'push-pin', record: 'medal', plates: 'circles-three-plus', superset: 'link-simple',
+  swap: 'swap', copy: 'copy', edit: 'pencil-simple', trash: 'trash', camera: 'camera', image: 'image',
+  imageBroken: 'image-broken', video: 'video-camera', share: 'share-network', download: 'download-simple',
+  upload: 'upload-simple', folder: 'folder-simple', folderPlus: 'folder-simple-plus',
+  calendar: 'calendar-blank', chart: 'chart-line-up', bars: 'chart-bar', radar: 'chart-polar', body: 'person',
+  ruler: 'ruler', list: 'list-bullets', history: 'clock-counter-clockwise',
+  heart: 'heart', comment: 'chat-circle', bell: 'bell', people: 'users', pulse: 'heartbeat',
+  lock: 'lock-simple', globe: 'globe-simple', offline: 'cloud-slash', sync: 'arrows-clockwise',
+  phone: 'device-mobile', watch: 'watch', warning: 'warning', info: 'info', help: 'question',
+  trendUp: 'arrow-up-right', trendDown: 'arrow-down-right', trendFlat: 'arrow-right', star: 'star',
+  sound: 'speaker-high', map: 'map-pin', link: 'link', block: 'prohibit', report: 'flag', minimise: 'arrows-in-simple',
+  external: 'arrow-square-out', moon: 'moon', sun: 'sun',
+} as const;

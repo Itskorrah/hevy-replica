@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# One copy of React Native and its native modules for the whole workspace.
+nodeLinker: hoisted
+
+# Not needed: prebuilt binaries are used.
+allowBuilds:
+  "@parcel/watcher": false
