@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-29, end of Stage 3.
+Last updated: 2026-12-29, Stage 4, milestone M1 next.
 
 ## Stages
 
@@ -9,7 +9,7 @@ Last updated: 2026-12-29, end of Stage 3.
 | 1 | Recon | **complete** 2026-12-28 | `replica/recon.md`, `features.csv`, `behaviour-rules.md`, `screens/README.md` |
 | 2 | Architect | **complete** 2026-12-28 | `replica/architecture.md`, `schema.sql`, `schema-test/`, `build-plan.csv` |
 | 3 | Design | **complete** 2026-12-29 | `replica/design/`, `packages/design`, gallery in `apps/mobile` |
-| 4 | Build | **next** | |
+| 4 | Build | **in progress**: M0 done except the Android alarm proof, M1 next | `apps/mobile`, `packages/core`, `replica/build-log.md` |
 | 5 | Backend | not started | |
 | 6 | Test | not started | |
 | 7 | Diff | not started | |
@@ -18,7 +18,7 @@ Last updated: 2026-12-29, end of Stage 3.
 | 10 | Launch | not started | |
 | 11 | Deploy | not started | |
 
-**Parity score:** 0 of 100. Shared components and a gallery exist, but no feature works yet.
+**Parity score:** 1.1 of 100, 1 of 84 must-haves. The foundations exist; no workout can be logged yet.
 
 ## Stage 1 results
 
@@ -46,6 +46,13 @@ Last updated: 2026-12-29, end of Stage 3.
 - Seen on the iPhone 17 simulator in light, dark, large text and right to left. Set logging by dock and by keypad works in the gallery
 - Two schema fields added for dumbbell weights, with three new checks
 - **Not tested:** Android, iPad, a real phone, VoiceOver by ear. The Kotlin constants were not compiled. Widgets, watches and lock screen exist as designs only
+
+## Stage 4 results so far
+
+- **M0 Foundations: done except one proof.** App shell, local database with migrations and outbox, calculation library, commands for a running workout, 183 tests in the whole project, checks on every push
+- Two of three native proofs pass: a watch target that builds, and a lock screen button that logs with the app killed
+- **Not done:** the Android alarm with the screen off. The code is written and compiles, but the app has never run on Android. The owner postponed it (D47)
+- Layouts rewritten to follow the original (D46) in the documents and in the shared components, seen on the iPhone 17 simulator in light, dark and large text
 
 ## Decisions
 
@@ -97,6 +104,7 @@ Last updated: 2026-12-29, end of Stage 3.
 | D44 | 2026-12-29 | The bridge to the lock screen is a local Expo module in `apps/mobile/native/` that finds the app target's ActivityKit code by its Objective-C name | a pod cannot import the app target, and the activity type must be the same one the button's action updates |
 | D45 | 2026-12-29 | A surface's button writes one command file each into `Documents/commands/` | proven with the app killed; two writers cannot damage each other's files |
 | D46 | 2026-12-29 | **Owner's decision:** layouts follow the original: structure, set rows and steps. Colours, icons, drawings and wording stay ours | "as close as possible to a replica": switching costs nothing to learn. First tab is Home (a feed), columns are Set, Last, values, tick, a rest bar only while resting, a save screen before storing. Costs 2 taps per workout against our first design. The outbox no longer holds anything back |
+| D47 | 2026-12-29 | **Owner's decision:** go on to M1 before the Android alarm proof of M0 | visible progress first. Risk: a problem with Android shows up later. Do the proof before the rest alerts of M2 at the latest |
 
 ### Where we differ from the original on purpose
 
@@ -112,7 +120,7 @@ None for Stage 4. Milestone M4 needs decisions from the owner about accounts and
 | --- | --- | --- |
 | The working copy is `~/dev/hevy-replica`. Keep it out of iCloud Drive and OneDrive. | always | Claude |
 | This Mac has 8 GB of memory. Never run the iPhone simulator and an Android emulator together. A real Android phone would help a lot. | Stage 4 | both |
-| Java, the Android SDK and the watchOS simulator are missing. The design has never run on Android. | Stage 4, M0 | Claude |
+| The Android alarm proof is open and the app has never been fully built or run on Android. | before M2 | Claude |
 | Exercises that move sideways (lateral raise, side plank) need a front view of the figure. | Stage 4, exercise content | Claude |
 | Expo SDK 59 is expected in January 2027. Stay on 58 until M1 is done, then decide. | Stage 4 | Claude |
 | VoiceOver and TalkBack must be tried by ear, and the logger with sweaty hands in a gym. | M1 and M2 | both |
@@ -131,4 +139,4 @@ None for Stage 4. Milestone M4 needs decisions from the owner about accounts and
 ## Next steps
 
 1. Owner opens a new chat and pastes the prompt from `HANDOVER.md`, section 11.
-2. Stage 4 starts with milestone M0 (foundations and three small proofs), then M1, the thin slice of the core loop.
+2. Stage 4 goes on with M1, the thin slice of the core loop. The Android alarm proof of M0 follows before M2.

@@ -634,6 +634,7 @@ Stage 4 builds screens and phone logic, with a local Supabase for M1. Stage 5 co
 - **Work:** complete the repository layout that Stage 3 starts, checks on every commit, themes from Stage 3, translation files, local database with migrations, `packages/core` with volume, one-rep max and units
 - **Three small proofs:** a native watch target, a Live Activity button with the app closed, an Android alarm with the screen off
 - **Done when** all three proofs work or a fallback is chosen
+- **State:** two proofs pass; the Android alarm is postponed by the owner until before M2 (D47)
 
 ### M1 Thin slice
 

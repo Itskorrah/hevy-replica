@@ -1,0 +1,23 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.traininglog'
+version = '1.0.0'
+
+android {
+  namespace "app.traininglog.surfaces"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  sourceSets {
+    // Colours and sizes come from the design tokens, so the notification matches the app.
+    main.java.srcDirs += file("../../../../../packages/design/native/kotlin")
+  }
+}
+
+dependencies {
+  implementation "androidx.core:core-ktx:1.17.0"
+}

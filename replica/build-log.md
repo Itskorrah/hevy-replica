@@ -14,3 +14,5 @@ One line per screen or piece of the foundation. Stage 4, `/replica-build`.
 | tab bar | 2026-12-29 | done | The running-workout bar above it comes with the logger. VoiceOver has no tab role, so tabs are buttons on iOS. |
 | proof: watch target | 2026-12-29 | done | Builds and embeds in the app. Needed the watchOS 26.5 platform (3.96 GB). Not yet run on a watch simulator. |
 | proof: Live Activity | 2026-12-29 | done | With the app killed, the lock screen button relaunched it, wrote the command and showed "Logged". Harder than expected: the bundler had to be restarted after adding the plugin, and the first cold start took about 10 seconds. M6 must localise the two words and hide the button while it works. |
+| proof: Android alarm | 2026-12-29 | not done | Postponed by the owner. Workout service, exact alarm and backup alarm are written and compile, but never ran. The first full build was stopped before it finished. |
+| layouts | 2026-12-29 | done | Set rows, exercise card, rest bar, workout figures and Home tab follow the original (D46). In the gallery with sample data only. |

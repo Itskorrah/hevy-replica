@@ -1,0 +1,4 @@
+<resources>
+  <string name="surfaces_channel_workout">Workout in progress</string>
+  <string name="surfaces_channel_rest">End of rest</string>
+</resources>

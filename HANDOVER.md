@@ -1,13 +1,14 @@
-# Handover: Stage 4 in progress
+# Handover: Stage 4 in progress, milestone M1 is next
 
-Updated 2026-12-29, during Stage 4 (milestone M0). This file assumes the reader knows nothing about the project. Everything needed is in this repository.
+Updated 2026-12-29. Milestone M0 is done except the Android alarm proof, which the owner postponed (D47). This file assumes the reader knows nothing about the project. Everything needed is in this repository.
 
 ## 1. Summary
 
-- **Goal:** a comprehensive, mobile-first alternative to the Hevy workout tracker, with its own name, design and content.
-- **Done:** Stage 1, research. Stage 2, architecture and database schema. Stage 3, design with shared components in code.
-- **In progress:** Stage 4, `/replica-build`. In M0 everything is done except the Android alarm proof, which waits for the owner to accept Google's Android SDK licence.
-- **What runs today:** the app shell (three tabs, settings), the local database and the calculation library. Watch and Live Activity proofs pass on the simulator. Parity 1.1, 1 of 84 must-haves.
+- **Goal:** as close as possible to the Hevy mobile app in structure, set rows and steps, with our own name, colours, icons, drawings and wording (decision D46, the owner's own words are in `CLAUDE.md`).
+- **Done:** Stage 1 research, Stage 2 architecture and schema, Stage 3 design with shared components in code, and milestone M0 of Stage 4 **except the Android alarm proof**.
+- **In progress:** Stage 4, `/replica-build`. **M1, the thin slice of the core loop, is next.**
+- **What runs today:** the app shell (Home, Train, You, Settings), the local database, the calculation library, and a gallery that shows the logger's parts working with sample data. **No workout can be logged for real yet.** Parity 1.1, 1 of 84 must-haves.
+- **Postponed:** Android. The app has never been fully built or run there. The rest alarm in `apps/mobile/native/surfaces/android` compiles but has **never run**. See section 7.
 - **Not decided yet:** product name, brand, prices and free limits.
 - **Repository:** https://github.com/Itskorrah/hevy-replica, branch `main`, public.
 
@@ -16,7 +17,7 @@ Updated 2026-12-29, during Stage 4 (milestone M0). This file assumes the reader 
 1. Open a new Claude chat in the folder `~/dev/hevy-replica`.
 2. Paste the whole prompt from section 11.
 
-Nothing has to be bought for milestones M0 to M3. Installing the Android SDK means accepting Google's licence; Claude will ask you at that point. Stage 4 is large and will probably need several chats. Each one ends with a prompt for the next.
+Use the Opus 5.6 model for this project. Nothing has to be bought for milestones M1 to M3. Stage 4 is large and will probably need several chats. Each one ends with a prompt for the next.
 
 ## 3. The Mac
 
@@ -31,10 +32,13 @@ Checked on 2026-12-29.
 | Python | `python3`, 3.9.6 |
 | PostgreSQL | 17.12 for the schema tests, in `/opt/homebrew/opt/postgresql@17`. Version 14 also runs on this Mac for other work; leave it alone |
 | All 11 replica skills | installed in `~/.claude/skills/` |
-| The app | installed on the iPhone 17 simulator (iOS 26.5) |
-| **Missing** | Java, Android SDK, Supabase tools, Maestro |
+| Java 17 | `/opt/homebrew/opt/openjdk@17`, not on the path: set `JAVA_HOME` |
+| Android SDK | `~/Library/Android/sdk`, platforms 36 and 37, build tools 36 and 37, NDK 27.1. The owner accepted Google's Android SDK licence on 2026-12-29. Other Google licences were not accepted |
+| Android emulator | virtual device `training`: Pixel 7 size, Android 16, no Google services. Created, never started |
+| The app | installed on the iPhone 17 simulator (iOS 26.5). Not on `training` |
+| **Missing** | Supabase tools (M1 needs them, and a container runtime), Maestro |
 
-**Memory is the tight limit.** Never run the iPhone simulator and an Android emulator at the same time.
+**Memory is the tight limit.** Never run the iPhone simulator and an Android emulator at the same time. Shut the simulator down first (`xcrun simctl shutdown all`), and stop Gradle after a build (`./gradlew --stop`).
 
 On a fresh clone, set the commit identity before the first commit. The repository is public, and a default Git setup could publish the owner's private email address.
 
@@ -54,7 +58,7 @@ python3 ~/.claude/skills/replica-diff/parity.py replica/features.csv
 git push --dry-run origin main
 ```
 
-Expected: types, lint, 156 tests and the token check are clean; 76 schema checks plus one for two writers at once; 130 colour pairs with 0 failures; parity 1.1 with 226 features counted and 83 must-haves open; no push error.
+Expected: types, lint, 183 tests and the token check are clean; 76 schema checks plus one for two writers at once; 136 colour pairs with 0 failures; parity 1.1 with 226 features counted and 83 must-haves open; no push error.
 
 **Run the app** (the gallery and the native proofs are under You, Settings, in development builds):
 
@@ -64,13 +68,24 @@ cd apps/mobile && LANG=en_US.UTF-8 npx expo run:ios --device "iPhone 17"
 
 The first build takes several minutes. Later, `npx expo start --dev-client` is enough. `LANG` is needed, or CocoaPods fails. After changing `app.json` or `targets/`, run `npx expo prebuild --platform ios --clean` first. After adding a package, restart the bundler. On a new Mac, `xcodebuild -downloadPlatform watchOS` installs the watch platform.
 
+**On Android** (not tried to the end yet; the first build was stopped after about 10 minutes, still compiling native code):
+
+```bash
+export JAVA_HOME=/opt/homebrew/opt/openjdk@17 ANDROID_HOME=$HOME/Library/Android/sdk
+cd apps/mobile && CI=1 npx expo prebuild --platform android
+(cd android && ./gradlew :app:assembleDebug -PreactNativeArchitectures=arm64-v8a)
+$ANDROID_HOME/emulator/emulator -avd training -no-window -no-audio -no-snapshot &
+$ANDROID_HOME/platform-tools/adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+$ANDROID_HOME/platform-tools/adb reverse tcp:8081 tcp:8081
+```
+
 ## 4. What is not in the repository
 
 | item | effect | what to do |
 | --- | --- | --- |
 | 24 reference screenshots | Helpful, not required. They are on the owner's Windows computer | Use the notes and links in `replica/screens/README.md` |
 | The replica skills | Every stage needs them | Installed on this Mac. Do not commit them here |
-| `apps/mobile/ios`, `node_modules` | Generated | `pnpm install`, then `expo run:ios` |
+| `apps/mobile/ios`, `apps/mobile/android`, `node_modules` | Generated | `pnpm install`, then the commands in section 3 |
 | Earlier conversations | None | Their findings are in the files below |
 | Secrets | None exist yet | Later: ignored `.env` files, never Git |
 
@@ -78,49 +93,52 @@ The first build takes several minutes. Later, `npx expo start --dev-client` is e
 
 1. `CLAUDE.md`: rules, workflow, standards
 2. `HANDOVER.md`: this file
-3. `PROJECT_STATUS.md`: decisions D1 to D38 and risks
+3. `PROJECT_STATUS.md`: decisions, above all D46 and D47, and risks
 4. `replica/architecture.md`: stack, code layout, sync, calculations, build order
-5. `replica/design/README.md`: design idea, colour, type, answers to the open questions
+5. `replica/design/README.md`: "Layouts follow the original", colour, type, answers to the open questions
 6. `replica/design/screens.md` and `components.md`: what each screen and component does in every state
 7. `replica/behaviour-rules.md`: exact calculations and limits
 8. `replica/features.csv` and `replica/build-plan.csv`: features and their milestones
-9. `replica/recon.md`: flows F01 to F39 and screen details
+9. `replica/recon.md` and `replica/screens/README.md`: flows, screen details and the original's layouts in our words. **These decide when a layout is unclear.**
 10. `replica/schema.sql` when working on data; `replica/design/surfaces.md` for M6 and M10
 
-## 6. What Stage 3 made
+## 6. What exists
 
 | part | where |
 | --- | --- |
+| Volume, one-rep max, records, streaks, units, muscles, previous values, "later sets follow", the commands of a running workout | `packages/core`, pure and tested |
+| Local database, migrations, outbox, workouts, session document | `apps/mobile/db` |
+| Start-up, settings, translation, live queries | `apps/mobile/lib`, `apps/mobile/i18n` |
+| Screens | `apps/mobile/features`, routes in `apps/mobile/app` |
+| Live Activity, rest alarm for Android (compiles, never run), their bridge | `apps/mobile/native/surfaces`, `targets/` |
 | Tokens, the only source of colours, sizes and motion | `replica/design/tokens.json`, then `pnpm generate` |
-| Theme, text, touch, icons | `packages/design/src/theme`, `ui` |
-| All 26 component types and six of our own | `packages/design/src/components`, `charts` |
-| Pure rules: set table layouts, keypad typing, strip, chart scales | `packages/design/src/logic`, tested |
-| Drawings from data: body diagram, exercise figures | `packages/design/src/art` |
-| Constants for Swift and Kotlin | `packages/design/native` |
-| Gallery with 13 pages | `apps/mobile/gallery` |
+| Shared components | `packages/design`; the gallery is under You, Settings in development builds |
+| Checks on every push | `.github/workflows/check.yml` |
 
-The idea in one line: **pencil and ink.** Planned sets are light and outlined, done sets are bold and solid. The *strip* shows a workout as bars, one per set. The *dock* at the bottom holds Log, rest and Finish.
+**How a set row looks (D46):** Set, Last, weight, reps, tick. A logged row is bold and tinted across the full width. A rest bar appears at the bottom only while resting. Time, volume, sets and a small body picture sit under the header. Finish leads to a save screen, and only Save stores the workout.
 
-**Seen on the iPhone 17 simulator:** every gallery page in light, dark and large text, the main ones right to left. Logging by dock and by keypad works there with sample data.
-
-**Not tested:** Android, iPad, a real phone, VoiceOver by ear, the Kotlin constants in a compiler.
+**Not tested:** Android at all, iPad, a real phone, VoiceOver and TalkBack by ear, the watch app running, right to left with the new set rows.
 
 ## 7. What Stage 4 must do
 
 Stage 4 covers M0 to M9 in the order of `architecture.md`, "Build order"; the server side of M4, M7 and M9 is finished in Stage 5. M10 needs the watchOS simulator.
 
-**Start with M0, then M1. Do not begin another milestone before the "Done when" line of the current one is met.**
+**Start with M1.** The owner chose on 2026-12-29 to go on without the last M0 proof. Do not begin M2 before the "Done when" line of M1 is met.
 
-M0 in detail:
+**Still open from M0, the Android alarm proof.** Do it when the owner asks, and at the latest before the rest alerts of M2:
 
-1. Install Java and the Android command-line tools. Ask the owner before accepting Google's licence. Run the gallery once on Android and fix what differs.
-2. `packages/core`: volume, one-rep max, records, streaks, units, "later sets follow". Every example in `behaviour-rules.md` becomes a test.
-3. Local database with migrations and an outbox table.
-4. App shell: S01 and empty S05, S10, S11, S44, with the real tab bar. Move the gallery behind a development-only route.
-5. Checks on every push with GitHub Actions.
-6. Three small proofs: a watch target that builds, a Live Activity button with the app closed, an Android alarm with the screen off. If one fails, choose a fallback and record it.
+1. Build for Android with the commands in section 3 and fix what does not compile.
+2. Run the gallery once on Android and fix what differs.
+3. Under You, Settings, Native proofs, start "Rest 90 seconds", switch the screen off and read `adb logcat -s RestAlert`. It says how late the alarm was and whether the service or the backup rang. Try it again in deep sleep (`adb shell dumpsys deviceidle force-idle`) and with the app's process killed.
+4. If the alarm is late, choose a fallback and record it in `PROJECT_STATUS.md`.
 
-M1 is the core loop end to end: start, add, log, kill the app, carry on, finish, see it in the history. The kill test must lose nothing in 100 runs, and ticking must stay under 100 ms.
+M1 in detail, in this order:
+
+1. **Connect the session commands.** `packages/core/src/session.ts` has them, with tests: add, edit, tick, rest, pause, finish. Store every result with `apps/mobile/db/session.ts` before the screen confirms it.
+2. **About 50 exercises** in our own words with figures, so the picker is real. The other 370 follow in M3.
+3. **S11** start button, **S16** picker, **S13** logger from the gallery's parts, **the minimised bar**, **S23** save, a simple **S24**, then **S05** with own workouts, **S25**, **S19** and **S10** with history.
+4. **Kill test:** kill the app 100 times at random moments while logging; nothing may be lost. Ticking stays under 100 ms, measured in a release build.
+5. **Local Supabase**, routes 1, 5 and 6 (`auth`, `sync_push`, `sync_pull`), **S03** and **S04**, then find the workout on a second simulator. This needs a container runtime; ask the owner before accepting its licence.
 
 For every screen:
 
@@ -138,12 +156,13 @@ For every screen:
 | 390 and 1440 pixels wide | iPhone 17, a small phone (375 points or less), and a tablet width once per milestone |
 | semantic HTML, keyboard | roles, labels and actions for VoiceOver and TalkBack |
 | commit `build: S07 …` | the commit style in `CLAUDE.md` |
-| look at the reference screenshot | follow `replica/design/screens.md`; ours is a different design on purpose |
+| look at the reference screenshot | follow `replica/design/screens.md`, which has the original's structure; the look and the words are ours |
 
 ## 9. Things the design leaves to the code
 
 - Sound, vibration, saving, scrolling the edited row into view, moving screen reader focus to the keypad and back, spoken rest time, value limits, hardware keyboard, Undo, timing of banners. The rules are in `components.md`.
 - Pieces marked "part" in `components.md`.
+- The note is a button in `ExerciseCard`; `components.md` wants it typed in place.
 - `useReducedMotion` reads the setting when the app starts. Listen for changes.
 - Front view of the exercise figure, for sideways movements. 420 exercises need poses, names and texts; start this content next to M1.
 - `apps/mobile/app.json` has a placeholder name and bundle ID. Fine for simulators. They must be final before the first upload to a store.
@@ -151,9 +170,9 @@ For every screen:
 ## 10. Risks to keep in view
 
 - **Losing a set** is the worst fault this app can have. Save first, then draw the tick.
-- **A held upload.** Finish saves at once, but the outbox row waits for S23, the background, or 10 minutes. Test the app being killed in between.
+- **The save screen.** The session must survive a kill on S23 with its title, notes and photos.
 - **Dumbbell weights.** `load_entry` changes volume. One function in `packages/core`, nowhere else.
-- **Do not copy the look or the words** of the original. "hevy" stays out of code and user-facing text.
+- **Layouts follow the original; its look and words must not.** No copied colours, icons, pictures, texts or measurements. "hevy" stays out of code and user-facing text.
 - **Expo SDK 59** is expected in January 2027. Stay on 58 until M1 is done.
 - **Public repository name** contains a registered trademark. The owner may rename it at any time. If the address changes, update the remote and these documents.
 - **Trainer and injury rules** need review by a qualified person before release.
@@ -166,7 +185,9 @@ When finished, or when the chat gets long at the end of a milestone, follow "End
 ```text
 /replica-build
 
-Start Stage 4: Build for this project. Stage 1 (recon), Stage 2 (architecture) and Stage 3 (design) are finished and pushed.
+Continue Stage 4: Build for this project. Stages 1 to 3 (recon, architecture, design) are finished and pushed, and so is milestone M0 of Stage 4 except the Android alarm proof. I postponed that proof: leave Android for later and go on with milestone M1, the thin slice of the core loop. HANDOVER.md section 7 says when to come back to it.
+
+Use Opus 5.6. If this chat runs on another model, tell me before you start.
 
 Repository: https://github.com/Itskorrah/hevy-replica (branch main, public)
 Working copy on this Mac: ~/dev/hevy-replica
@@ -183,7 +204,7 @@ Then read these files in full:
 2. HANDOVER.md (current state and what this stage must do)
 3. PROJECT_STATUS.md (decisions, risks, next steps)
 4. replica/architecture.md (stack, code layout, sync, calculations, build order)
-5. replica/design/README.md, components.md and screens.md (how everything looks and behaves)
+5. replica/design/README.md, components.md and screens.md (how everything looks and behaves), and replica/screens/README.md (the original's layouts in our words)
 6. replica/behaviour-rules.md (exact calculations and limits)
 7. replica/features.csv and replica/build-plan.csv (features and milestones)
 8. replica/recon.md (flows and screen details)
@@ -191,11 +212,11 @@ Then read these files in full:
 
 The repository is the source of truth. Do not rely on any earlier conversation, and do not ask me to rebuild context.
 
-The goal is a comprehensive, fully functional, mobile-first alternative to the Hevy mobile app, with high functional parity and its own identity. Be thorough; do not build a superficial MVP.
+The goal is an app as close as possible to the Hevy mobile app. Follow Hevy's layouts: match its structure, set rows and steps, and keep our own colours, icons and wording (decision D46). It must be comprehensive and fully functional, with high functional parity. Be thorough; do not build a superficial MVP.
 
 In this stage:
 - Follow the replica-build skill, adapted to a mobile app as HANDOVER.md section 8 explains.
-- Build in the milestone order of architecture.md: M0 Foundations first, then M1, the thin slice of the core loop, then M2 and onwards. Finish each milestone's "Done when" line before starting the next.
+- Build in the milestone order of architecture.md: M1, the thin slice of the core loop, first, in the order of HANDOVER.md section 7, then M2 and onwards. Finish each milestone's "Done when" line before starting the next.
 - Use the components and tokens from packages/design and follow replica/design/screens.md. Build a missing component in the gallery first.
 - Logging must work with no network and survive the app being killed. Test that with every change to the logger.
 - Keep all calculations in packages/core, with every example from behaviour-rules.md as a test.
@@ -204,7 +225,7 @@ In this stage:
 - Commit in small steps, one screen or feature each, with pnpm check passing, and push regularly.
 - Record significant decisions and trade-offs in PROJECT_STATUS.md.
 
-You are authorised to work autonomously, install necessary development dependencies, create and modify project files, run tests, commit changes and push to GitHub without requesting approval for routine development activities. Ask me before spending money, creating accounts with outside services or accepting legal terms, including the Android SDK licence.
+You are authorised to work autonomously, install necessary development dependencies, create and modify project files, run tests, commit changes and push to GitHub without requesting approval for routine development activities. Ask me before spending money, creating accounts with outside services or accepting legal terms. I have already accepted the Android SDK licence.
 
 Do not commit secrets, credentials or personal data. Do not use a Hevy account, the Hevy API, or any of its code, assets, text or branding. Keep to the limits in CLAUDE.md.
 
