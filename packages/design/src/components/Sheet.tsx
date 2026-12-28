@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,7 +35,7 @@ function SheetBody({ title, onClose, children, footer }: Omit<SheetProps, 'open'
     });
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
-    <View style={styles.root}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.root}>
       <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: scrim }]} onPress={onClose} accessible={false} />
       <Animated.View accessibilityViewIsModal style={[styles.sheet, { backgroundColor: c.surfaceRaised, paddingBottom: insets.bottom + space[3] }, slide]}>
         <GestureDetector gesture={drag}>
@@ -50,7 +50,7 @@ function SheetBody({ title, onClose, children, footer }: Omit<SheetProps, 'open'
         <ScrollView style={styles.scroll} bounces={false}>{children}</ScrollView>
         {footer && <View style={styles.footer}>{footer}</View>}
       </Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

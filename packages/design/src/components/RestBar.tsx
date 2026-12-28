@@ -21,7 +21,7 @@ function Drain({ startedAt, endsAt, now }: { startedAt: number; endsAt: number; 
     part.value = withTiming(0, { duration: left, easing: Easing.linear });
   }, [endsAt, part, reduceMotion, total]);
   const still = Math.max(0, Math.min(1, (endsAt - now) / total));
-  const animated = useAnimatedStyle(() => ({ transform: [{ scaleX: reduceMotion ? still : part.value }] }), [reduceMotion, still]);
+  const animated = useAnimatedStyle(() => ({ transform: [{ scaleX: reduceMotion ? still : part.value }] }));
   return <Animated.View style={[StyleSheet.absoluteFill, styles.drain, { backgroundColor: c.rest }, animated]} />;
 }
 

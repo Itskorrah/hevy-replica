@@ -1,6 +1,6 @@
 import {
   addDays, distance, parseDecimal, shownDistance, shownKg, shownWeight, weight,
-  type DistanceUnit, type ExerciseType, type LoggedSet, type RecordKind, type SetValues, type ValueField, type WeightUnit,
+  type DistanceUnit, type ExerciseType, type RecordKind, type SetValues, type ValueField, type WeightUnit,
 } from '@log/core';
 import { t, type TextKey } from './i18n';
 

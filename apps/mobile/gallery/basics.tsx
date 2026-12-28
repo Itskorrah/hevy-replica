@@ -1,5 +1,5 @@
 import {
-  Avatar, Banner, Button, Chip, ConfirmDialog, EmptyState, Header, Icon, IconButton, iconPaths, ListGroup, ListRow, OptionCard, SearchField, Segmented, Sheet, Skeleton, T, TabBar, TextField, type, useTheme,
+  Avatar, Banner, Button, Chip, ConfirmDialog, EmptyState, ExerciseRow, Header, Icon, IconButton, iconPaths, ListGroup, ListRow, OptionCard, sampleFigures, SearchField, Segmented, Sheet, Skeleton, T, TabBar, TextField, type, useTheme,
   type Colors, type IconName, type Tab, type TypeRole,
 } from '@log/design';
 import { useState } from 'react';
@@ -36,6 +36,11 @@ export function Actions() {
       </Section>
       <Section title="Tab bar" flush><TabBar tabs={tabs} active={tab} onSelect={setTab} /></Section>
       <Section title="Tab rail, for wide screens" flush><View style={{ height: 260 }}><TabBar rail tabs={tabs} active={tab} onSelect={setTab} /></View></Section>
+      <Section title="Exercise rows" flush>
+        <ExerciseRow id="a" name="Barbell bench press" detail="Chest" figure={sampleFigures.benchPress} checked onPress={nop} onFigure={nop} figureLabel="Show Barbell bench press" />
+        <ExerciseRow id="b" name="Dumbbell curl" detail="Biceps" figure={sampleFigures.curl} checked={false} onPress={nop} onFigure={nop} figureLabel="Show Dumbbell curl" />
+        <ExerciseRow id="c" name="My own exercise" detail="Back" value="12 times" onPress={nop} />
+      </Section>
       <Section title="Icons"><View style={wrap}>{(Object.keys(iconPaths) as IconName[]).map((i) => <Icon key={i} name={i} />)}</View></Section>
     </>
   );

@@ -89,6 +89,19 @@ function sessions(history: RecordHistory[], countWarmups: boolean) {
   return [...byWorkout.values()].sort((a, b) => a.achievedAt - b.achievedAt || a.workoutId.localeCompare(b.workoutId));
 }
 
+export interface SessionBests { workoutId: string; achievedAt: number; values: Partial<Record<RecordKind, number>> }
+
+/** The best of every workout, oldest first. The points of an exercise's graphs. */
+export function sessionBests(history: RecordHistory[], ex: RecordExercise, { countWarmups }: { countWarmups: boolean }): SessionBests[] {
+  return sessions(history, countWarmups).map(({ workoutId, achievedAt, sets }) => ({
+    workoutId, achievedAt,
+    values: Object.fromEntries(recordKinds(ex.type).flatMap((kind) => {
+      const best = candidate(kind, sets, ex);
+      return best ? [[kind, best.value]] : [];
+    })),
+  }));
+}
+
 /** Goes through the history in time order. Each new best makes one event; the last one is current. */
 export function recordEvents(history: RecordHistory[], ex: RecordExercise, { countWarmups }: { countWarmups: boolean }): RecordEvent[] {
   const events: RecordEvent[] = [];

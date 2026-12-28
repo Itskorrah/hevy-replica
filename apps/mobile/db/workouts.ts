@@ -1,5 +1,5 @@
 import type { LoadEntry, LoggedExercise, LoggedSet, Workout } from '@log/core';
-import { asc, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { enqueue } from './outbox';
 import { workoutExercises, workouts, workoutSets } from './schema';
@@ -74,9 +74,12 @@ export function getWorkout(store: Store, id: string): Workout | null {
 }
 
 /** Newest first, a page at a time. */
-export function listWorkouts(store: Store, { limit = 20, before }: { limit?: number; before?: number } = {}): Workout[] {
-  const query = store.db.select().from(workouts).where(before === undefined ? undefined : lt(workouts.startedAt, before));
-  return assemble(store, query.orderBy(desc(workouts.startedAt)).limit(limit).all());
+export function listWorkouts(store: Store, { limit = 20, before }: { limit?: number; before?: { startedAt: number; id: string } } = {}): Workout[] {
+  const query = store.db.select().from(workouts).where(
+    // The id decides between workouts that started at the same moment.
+    before && or(lt(workouts.startedAt, before.startedAt), and(eq(workouts.startedAt, before.startedAt), lt(workouts.id, before.id))),
+  );
+  return assemble(store, query.orderBy(desc(workouts.startedAt), desc(workouts.id)).limit(limit).all());
 }
 
 export const countWorkouts = (store: Store): number => store.db.select({ n: sql<number>`count(*)` }).from(workouts).get()?.n ?? 0;
@@ -86,9 +89,10 @@ export const trainedSince = (store: Store, date: string): { id: string; localDat
   store.db.select({ id: workouts.id, localDate: workouts.localDate, durationS: workouts.durationS }).from(workouts)
     .where(gte(workouts.localDate, date)).orderBy(asc(workouts.startedAt)).all();
 
-/** Every earlier session of one exercise, oldest first. Feeds previous values, records and graphs. */
+/** One workout's part of one exercise. */
 export interface ExerciseSession {
   workoutId: string;
+  title: string;
   startedAt: number;
   achievedAt: number;
   routineId: string | null;
@@ -98,6 +102,7 @@ export interface ExerciseSession {
   sets: LoggedSet[];
 }
 
+/** Every session of one exercise, oldest first. Feeds previous values, records and graphs. */
 export function exerciseSessions(store: Store, exerciseId: string): ExerciseSession[] {
   const rows = store.db.select({ e: workoutExercises, w: workouts }).from(workoutExercises)
     .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
@@ -109,7 +114,7 @@ export function exerciseSessions(store: Store, exerciseId: string): ExerciseSess
     (s) => s.workoutExerciseId,
   );
   return rows.map(({ e, w }) => ({
-    workoutId: w.id, startedAt: w.startedAt, achievedAt: w.startedAt, routineId: w.routineId, localDate: w.localDate,
+    workoutId: w.id, title: w.title, startedAt: w.startedAt, achievedAt: w.startedAt, routineId: w.routineId, localDate: w.localDate,
     bodyWeightKg: w.bodyWeightKg, loadEntry: e.loadEntry, sets: (setsOf.get(e.id) ?? []).map(toSet),
   }));
 }

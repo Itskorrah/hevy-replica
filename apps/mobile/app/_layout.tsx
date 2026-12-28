@@ -1,7 +1,7 @@
 import { ThemeProvider, useTheme } from '@log/design';
 import { fonts } from '@log/design/fonts';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -9,13 +9,17 @@ import { Appearance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OpenFailure } from '../features/shell/OpenFailure';
+import { openWorkout } from '../features/shell/WorkoutBar';
 import { boot, settings } from '../lib/boot';
 import { useResource } from '../lib/live';
 
 void SplashScreen.preventAutoHideAsync();
 
 function Screens() {
-  const { c, scheme } = useTheme();
+  const { c, scheme, reduceMotion } = useTheme();
+  const router = useRouter();
+  // A workout that was running when the app closed is simply there again.
+  useEffect(() => openWorkout(router), [router]);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
   // Without this the space behind a sliding screen stays white in dark mode.
   const navigation = { ...base, colors: { ...base.colors, background: c.bg, card: c.bg, text: c.text, border: c.border, primary: c.accent } };
@@ -24,6 +28,10 @@ function Screens() {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="workout/index" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
+        <Stack.Screen name="workout/save" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="workout/done/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="exercises/pick" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom' }} />
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="gallery/index" />
           <Stack.Screen name="gallery/[page]" />

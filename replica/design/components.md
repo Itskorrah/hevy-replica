@@ -238,6 +238,11 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 - **states** disabled, locked ("Pro" with a lock, still opens an explanation), selected
 - The whole row is the target. The switch has a tick when on
 
+### Exercise row — `ExerciseRow` · built
+- One exercise in the picker (tick box) or the library (how often it was done)
+- **states** ticked, own exercise without a drawing (a barbell sign), large text (the count moves under the name)
+- While choosing, the drawing is a button of its own that opens the exercise · **a11y** checkbox or button; the drawing is "Show {name}"
+
 ### Option card — `OptionCard` · built
 - One of many with a sentence of explanation · **states** selected, suggested, disabled · **a11y** radio button
 

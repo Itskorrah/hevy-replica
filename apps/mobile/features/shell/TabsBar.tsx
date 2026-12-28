@@ -3,6 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t, type TextKey } from '../../lib/i18n';
+import { WorkoutBar } from './WorkoutBar';
 
 const TABS: { name: string; label: TextKey; icon: IconName }[] = [
   { name: 'index', label: 'tabs.home', icon: 'home' },
@@ -16,6 +17,7 @@ export function TabsBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const active = state.routes[state.index]?.name ?? 'index';
   return (
     <View style={{ backgroundColor: c.surface }}>
+      <WorkoutBar />
       <TabBar
         tabs={TABS.map((tab) => ({ key: tab.name, label: t(tab.label), icon: tab.icon }))}
         active={active}

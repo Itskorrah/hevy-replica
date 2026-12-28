@@ -17,6 +17,7 @@ export * from './components/Strip';
 export * from './components/WorkoutFigures';
 export * from './components/ExerciseCard';
 export * from './components/ExerciseFigure';
+export * from './components/ExerciseRow';
 export * from './components/BodyDiagram';
 export * from './components/Navigation';
 export * from './components/Sheet';

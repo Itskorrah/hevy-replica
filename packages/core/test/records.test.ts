@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { isImprovement, recordEvents, recordKinds, repRecords, type RecordExercise, type RecordHistory } from '../src/records.ts';
+import { isImprovement, recordEvents, recordKinds, repRecords, sessionBests, type RecordExercise, type RecordHistory } from '../src/records.ts';
 import type { LoggedSet } from '../src/types.ts';
+import { weight } from '../src/units.ts';
 import { set } from './fixtures.ts';
 
 const bench: RecordExercise = { type: 'weight_reps', bodyweightFactor: 0, loadEntry: 'total' };
@@ -80,4 +81,9 @@ describe('set records: the heaviest weight for each rep count', () => {
     const rows = repRecords([day(1, [set({ weight: 100, reps: 5 }), set({ weight: 80, reps: 8 })]), day(2, [set({ weight: 90, reps: 8 })])], bench, { countWarmups: false });
     expect(rows.map((r) => [r.reps, r.weight.kg, r.workoutId])).toEqual([[5, 100, 'w1'], [8, 90, 'w2']]);
   });
+});
+
+it('gives the best of every workout for a graph, records or not', () => {
+  const at = (workoutId: string, achievedAt: number, kg: number): RecordHistory => ({ workoutId, achievedAt, bodyWeightKg: null, loadEntry: 'total', sets: [{ id: workoutId, type: 'normal', weight: weight(kg, 'kg'), reps: 5, durationS: null, distance: null, customMetric: null, rpe: null }] });
+  expect(sessionBests([at('b', 2, 80), at('a', 1, 90)], bench, { countWarmups: false }).map((s) => [s.workoutId, s.values.heaviest_weight])).toEqual([['a', 90], ['b', 80]]);
 });
