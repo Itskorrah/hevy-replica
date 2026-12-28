@@ -121,7 +121,7 @@ export function exerciseSessions(store: Store, exerciseId: string): ExerciseSess
 
 export function deleteWorkout(store: Store, id: string): void {
   atomically(store, () => {
-    store.db.delete(workouts).where(eq(workouts.id, id)).run();
     enqueue(store, 'workout', id, 'delete');
+    store.db.delete(workouts).where(eq(workouts.id, id)).run();
   });
 }
