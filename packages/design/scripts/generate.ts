@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { crc32, deflateSync } from 'node:zlib';
 import { icons } from './icons.ts';
 
 type Scheme = Record<string, string>;
@@ -226,8 +227,45 @@ ${entries(icons).map(([k, name]) => `  ${k}: { line: '${path(name, 'bold')}', fi
 export type IconName = keyof typeof iconPaths;
 `;
 
+// --- splash screen (S01): a still strip of seven bars -----------------------
+function png(width: number, height: number, pixel: (x: number, y: number) => [number, number, number, number]): Buffer {
+  const chunk = (name: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(name, 'ascii'), data]);
+    const length = Buffer.alloc(4);
+    const sum = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(body) >>> 0);
+    return Buffer.concat([length, body, sum]);
+  };
+  const rows = Buffer.alloc(height * (width * 4 + 1));
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) rows.set(pixel(x, y), y * (width * 4 + 1) + 1 + x * 4);
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+const BARS = [0.45, 0.7, 1, 0.85, 0.95, 0.6, 0.75];
+const [barW, gap, tall, corner] = [54, 30, 360, 10];
+function splash(color: string): Buffer {
+  const rgb = [1, 3, 5].map((i) => Number.parseInt(color.slice(i, i + 2), 16)) as [number, number, number];
+  return png(BARS.length * barW + (BARS.length - 1) * gap, tall, (x, y) => {
+    const bar = Math.floor(x / (barW + gap));
+    const left = x - bar * (barW + gap);
+    const top = tall - Math.round(BARS[bar]! * tall);
+    // Rounded top corners, like the bars of the strip.
+    const dx = Math.max(0, corner - left, left - (barW - 1 - corner));
+    const dy = Math.max(0, top + corner - y);
+    const inside = left < barW && y >= top && dx * dx + dy * dy <= corner * corner;
+    return [...rgb, inside ? 255 : 0];
+  });
+}
+const assets = join(root, 'apps/mobile/assets');
+
 // --- write or check --------------------------------------------------------
-const files: [string, string][] = [
+const files: [string, string | Buffer][] = [
+  [join(assets, 'splash-light.png'), splash(t.color.light.ink!)],
+  [join(assets, 'splash-dark.png'), splash(t.color.dark.ink!)],
   [tokensPath, tokensOut],
   [join(designDir, 'tokens.css'), css],
   [join(designDir, 'tailwind.css'), tailwind],
@@ -237,7 +275,7 @@ const files: [string, string][] = [
   [join(pkg, 'native/kotlin/LogTokens.kt'), kotlin],
 ];
 const check = process.argv.includes('--check');
-const stale = files.filter(([f, c]) => !existsSync(f) || readFileSync(f, 'utf8') !== c);
+const stale = files.filter(([f, c]) => !existsSync(f) || !readFileSync(f).equals(Buffer.from(c)));
 if (check) {
   if (stale.length) {
     console.error(`Out of date, run pnpm generate:\n${stale.map(([f]) => `  ${relative(root, f)}`).join('\n')}`);

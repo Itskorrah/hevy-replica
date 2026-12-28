@@ -1,0 +1,25 @@
+import { getCalendars, getLocales } from 'expo-localization';
+import type { Store } from '../db/client';
+import { openStore } from '../db/open';
+import { ensureSettings } from '../db/settings';
+import { regionDefaults } from './region';
+import { resource } from './live';
+
+let store: Store | null = null;
+
+export const region = () => regionDefaults({ measurementSystem: getLocales()[0]?.measurementSystem ?? null, firstWeekday: getCalendars()[0]?.firstWeekday ?? null });
+
+/** Opens the database and prepares what every screen needs. Throws if the data cannot be opened. */
+export function boot(): void {
+  if (store) return;
+  const opened = openStore();
+  ensureSettings(opened, region());
+  store = opened;
+}
+
+export function getStore(): Store {
+  if (!store) throw new Error('The database is not open');
+  return store;
+}
+
+export const settings = resource(() => ensureSettings(getStore(), region()));

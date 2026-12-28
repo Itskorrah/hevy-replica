@@ -11,9 +11,9 @@ Onboarding survey,account,could,yes,no,S02; secondary source
 Set sex and birthday,account,should,yes,no,S47; used by strength level and calories
 "Change username, email and password",account,must,yes,no,S47
 Delete account from inside the app,account,must,yes,no,S47 F38; app stores require it
-Three-tab navigation,shell,must,yes,no,S01 S05 S11 S10
-Light and dark theme,shell,must,yes,no,S52; theme setting itself is an assumption
-Localised app in many languages,shell,should,yes,no,16 languages on iOS; start with English and keep strings external
+Three-tab navigation,shell,must,yes,yes,S01 S05 S11 S10
+Light and dark theme,shell,must,yes,partial,Follows the phone's setting; the in-app choice comes with S52
+Localised app in many languages,shell,should,yes,partial,English only; every string is in a translation file
 Right-to-left layout,shell,could,yes,no,Arabic is listed
 Tablet layout,shell,could,yes,no,iPad and Android tablet supported
 Web app with the same account,shell,could,yes,no,separate web client exists

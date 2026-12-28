@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { radius, size, space, useTheme, type IconName } from '../theme';
 import { Icon } from '../ui/Icon';
 import { Press } from '../ui/Press';
@@ -8,6 +8,9 @@ import { IconButton } from './Button';
 
 export interface Tab { key: string; label: string; icon: IconName; badge?: number }
 interface TabBarProps { tabs: Tab[]; active: string; onSelect: (key: string) => void; bottomInset?: number; /** Side rail for tablets and open foldables. */ rail?: boolean }
+
+// VoiceOver has no tab trait here: the role would leave the control with no role at all.
+const TAB_ROLE = Platform.OS === 'ios' ? 'button' : 'tab';
 
 export function TabBar({ tabs, active, onSelect, bottomInset = 0, rail }: TabBarProps) {
   const { c } = useTheme();
@@ -19,7 +22,7 @@ export function TabBar({ tabs, active, onSelect, bottomInset = 0, rail }: TabBar
       {tabs.map((t) => {
         const on = t.key === active;
         return (
-          <Press key={t.key} onPress={() => onSelect(t.key)} accessibilityRole="tab" accessibilityLabel={t.badge ? `${t.label}, ${t.badge}` : t.label} accessibilityState={{ selected: on }} style={rail ? styles.railTab : styles.tab}>
+          <Press key={t.key} onPress={() => onSelect(t.key)} accessibilityRole={TAB_ROLE} accessibilityLabel={t.badge ? `${t.label}, ${t.badge}` : t.label} accessibilityState={{ selected: on }} style={rail ? styles.railTab : styles.tab}>
             <Icon name={t.icon} size={24} color={on ? 'text' : 'textMuted'} filled={on} />
             <T kind={on ? 'label' : 'small'} color={on ? 'text' : 'textMuted'} numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.tabText}>{t.label}</T>
             {!!t.badge && <View style={[styles.badge, { backgroundColor: c.danger, borderColor: c.surface }]} />}
@@ -64,7 +67,7 @@ export function Segmented<K extends string>({ options, value, onChange }: Segmen
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Press key={o.key} onPress={() => onChange(o.key)} accessibilityRole="tab" accessibilityLabel={o.label} accessibilityState={{ selected: on }} style={[styles.segment, on && { backgroundColor: c.accent }]}>
+          <Press key={o.key} onPress={() => onChange(o.key)} accessibilityRole={TAB_ROLE} accessibilityLabel={o.label} accessibilityState={{ selected: on }} style={[styles.segment, on && { backgroundColor: c.accent }]}>
             <T kind="label" color={on ? 'onAccent' : 'text'} numberOfLines={1}>{o.label}</T>
           </Press>
         );

@@ -12,6 +12,8 @@
   },
   "include": [
     "app",
+    "features",
+    "lib",
     "gallery",
     "db",
     "test",
