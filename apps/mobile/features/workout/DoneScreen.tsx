@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getWorkout } from '../../db/workouts';
+import { account, accountsExist } from '../../lib/account';
 import { getStore, settings } from '../../lib/boot';
 import { recordsIn, training } from '../../lib/data';
 import { recordName } from '../../lib/format';
@@ -22,6 +23,7 @@ export function DoneScreen() {
   const f = useFormat();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { count } = useResource(training);
+  const { email } = useResource(account);
   const { countWarmups } = useResource(settings);
   const [workout] = useState(() => getWorkout(getStore(), id));
   const [records] = useState(() => (workout ? recordsIn(workout).filter((r) => r.event.current) : []));
@@ -52,7 +54,10 @@ export function DoneScreen() {
           <ShareCard width={card} tone={tone} mark={mark} title={workout.title} hero={hero} unit={unit} strip={strip} detail={[lifted && f.length(workout.durationS), t('done.sets', { count: totals.sets }), records.length > 0 && t('done.records', { count: records.length })].filter(Boolean).join(', ')} />
         </ScrollView>
       </ScrollView>
-      <View style={{ paddingHorizontal: size.gutter, width: '100%', maxWidth: size.readable, alignSelf: 'center' }}><Button label={t('common.done')} full onPress={done} /></View>
+      <View style={{ paddingHorizontal: size.gutter, width: '100%', maxWidth: size.readable, alignSelf: 'center', gap: space[2] }}>
+        {accountsExist && !email && <Button label={t('account.only.link')} variant="text" full onPress={() => { done(); router.push('/account/create'); }} />}
+        <Button label={t('common.done')} full onPress={done} />
+      </View>
     </View>
   );
 }

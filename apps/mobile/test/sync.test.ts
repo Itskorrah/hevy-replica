@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allExercises, exercisePref, saveExercisePref, seedExercises } from '../db/exercises';
 import { getMeta, setMeta } from '../db/meta';
 import { waiting } from '../db/outbox';
-import { ensureSettings, updateSettings } from '../db/settings';
+import { openAccount, privateProfile } from '../db/profile';
+import { ensureSettings, updateSettings, type RegionDefaults } from '../db/settings';
 import { exchange, type Server } from '../db/sync';
 import { deleteWorkout, getWorkout, listWorkouts, saveWorkout } from '../db/workouts';
 import { benchExercise, workout } from './fixtures';
@@ -13,9 +14,9 @@ import { testStore } from './helpers';
 import { havePostgres, startServer } from './server';
 
 const REGION = { weightUnit: 'kg', distanceUnit: 'km', bodyUnit: 'cm', firstWeekday: 1 } as const;
-const phone = () => {
+const phone = (region: RegionDefaults = REGION) => {
   const store = { ...testStore(), id: () => randomUUID() as string };
-  ensureSettings(store, REGION);
+  ensureSettings(store, region);
   seedExercises(store, [benchExercise], 1);
   return store;
 };
@@ -51,6 +52,18 @@ describe.skipIf(!havePostgres)('sync against the real schema', () => {
     expect(everything(b)).toEqual(everything(a));
     expect(b.raw.prepare('select completed_at from workout_sets order by position').pluck().all()).toEqual([1_700_000_100_000, null]);
     expect([await exchange(a, server), await exchange(b, server)]).toEqual([0, 0]);
+  });
+
+  it('keeps the units of the region when an account is made, and brings them along', async () => {
+    const [a, b] = [phone({ weightUnit: 'lb', distanceUnit: 'mi', bodyUnit: 'in', firstWeekday: 0 }), phone()];
+    const server = pg.server(await pg.account());
+    openAccount(a, '1990-02-28');
+    await exchange(a, server);
+    await exchange(b, server);
+    for (const store of [a, b]) {
+      expect(ensureSettings(store, REGION)).toMatchObject({ weightUnit: 'lb', distanceUnit: 'mi', bodyUnit: 'in', firstWeekday: 0 });
+      expect(privateProfile(store)).toMatchObject({ birthDate: '1990-02-28', minAgeConfirmedAt: a.clock.now });
+    }
   });
 
   it('is safe to repeat when the answer gets lost', async () => {

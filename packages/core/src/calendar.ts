@@ -36,3 +36,7 @@ export function restDays(dates: string[], today: string): number | null {
   const past = dates.map(toDay).filter((d) => d <= toDay(today));
   return past.length ? toDay(today) - Math.max(...past) : null;
 }
+
+/** Whole years on a day. Someone born on 29 February has their birthday on 1 March in other years. */
+export const ageOn = (birthDate: string, date: string): number =>
+  Number(date.slice(0, 4)) - Number(birthDate.slice(0, 4)) - (date.slice(5) < birthDate.slice(5) ? 1 : 0);

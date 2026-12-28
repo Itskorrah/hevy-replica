@@ -49,6 +49,14 @@ def same(a, b):
     return (json.loads(a) if a else None) == (json.loads(b) if b else None)
 
 
+def brief(document):
+    if not document:
+        return 'no workout'
+    d = json.loads(document)
+    sets = [s for e in d['exercises'] for s in e['sets']]
+    return f"workout {d['id'][:8]} with {len(sets)} sets, {sum(s['done'] for s in sets)} done"
+
+
 subprocess.run(['xcrun', 'simctl', 'terminate', SIM, APP], capture_output=True)
 saved, stored, problems, writes, in_flight = {}, None, [], 0, 0
 started = time.time()
@@ -57,7 +65,8 @@ for run in range(1, RUNS + 1):
         if os.path.exists(f'{SQL}/journal.db{end}'):
             os.remove(f'{SQL}/journal.db{end}')
     pid = int(sim('launch', SIM, APP).split(':')[1])
-    sim('openurl', SIM, 'traininglog://lab?do=drive')
+    # Every other run without pauses, so that many kills land in the middle of a write.
+    sim('openurl', SIM, f'traininglog://lab?do=drive&n={0 if run % 2 else 25}')
     limit = time.time() + 20
     while rows_so_far() < 3:
         if time.time() > limit:
@@ -75,7 +84,7 @@ for run in range(1, RUNS + 1):
         now = found[0] if found else None
         bad = []
         if run > 1 and not same(log[0][1], stored):
-            bad.append('the app started from something else than was stored')
+            bad.append(f'the app started from something else than was stored: {brief(stored)} became {brief(log[0][1])}')
         last = max(i for i, row in enumerate(log) if row[0] == 'after')
         pending = log[last + 1] if last + 1 < len(log) else None
         for step, _session, workout, sets in log:

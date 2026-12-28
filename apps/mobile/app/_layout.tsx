@@ -10,6 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OpenFailure } from '../features/shell/OpenFailure';
 import { openWorkout } from '../features/shell/WorkoutBar';
+import { startAccount } from '../lib/account';
 import { LAB } from '../lib/lab';
 import { boot, settings } from '../lib/boot';
 import { useResource } from '../lib/live';
@@ -59,6 +60,7 @@ function Themed() {
 function start(): { error?: unknown } {
   try {
     boot();
+    startAccount();
     return {};
   } catch (error) {
     console.error(error);

@@ -10,6 +10,7 @@ import { today, training } from '../../lib/data';
 import { t } from '../../lib/i18n';
 import { useResource } from '../../lib/live';
 import { useFormat } from '../../lib/use';
+import { BackupRow } from '../account/BackupRow';
 import { useWorkouts } from '../history/useWorkouts';
 import { WorkoutItem } from '../history/WorkoutItem';
 import { Gap } from '../home/HomeScreen';
@@ -63,7 +64,7 @@ function Top() {
           <BarChart title={t('you.weeks')} bars={weeks.map((w) => ({ label: String(Number(w.day.slice(8))), long: t('you.week', { day: f.shortDay(w.day) }), value: w.hours }))} format={(n) => t('you.hours', { n: f.count(n) })} />
         </View>
       )}
-      <ListGroup><ListRow title={t('you.exercises')} icon="train" onPress={() => router.push('/exercises')} /></ListGroup>
+      <ListGroup><ListRow title={t('you.exercises')} icon="train" onPress={() => router.push('/exercises')} /><BackupRow /></ListGroup>
       <T kind="title" accessibilityRole="header" style={{ paddingHorizontal: size.gutter }}>{t('you.workouts')}</T>
     </View>
   );

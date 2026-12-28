@@ -7,6 +7,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "generate": "pnpm --filter @log/design generate",
+    "server": "pnpm --filter @log/content seed && supabase start --runtime native",
     "lint": "eslint .",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",

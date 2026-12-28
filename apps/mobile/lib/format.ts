@@ -27,6 +27,7 @@ export function formatter({ locale, decimal, group, clock24, weightUnit, distanc
   const plain = (n: number) => String(n).replace('.', decimal);
   const days = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
   const oldDays = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+  const longDays = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
   const shortDays = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
   /** Carries are measured in metres or yards, runs in kilometres or miles. */
@@ -112,6 +113,8 @@ export function formatter({ locale, decimal, group, clock24, weightUnit, distanc
       if (date === addDays(today, -1)) return t('day.yesterday');
       return (date.slice(0, 4) === today.slice(0, 4) ? days : oldDays).format(new Date(`${date}T00:00:00Z`));
     },
+    /** With the year, for a date far away. */
+    date: (date: string) => longDays.format(new Date(`${date}T00:00:00Z`)),
     shortDay: (date: string) => shortDays.format(new Date(`${date}T00:00:00Z`)),
     time(at: number, timeZone: string): string {
       const how = { hour: 'numeric', minute: '2-digit', hourCycle: clock24 ? 'h23' : 'h12' } as const;

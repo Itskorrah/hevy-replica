@@ -150,7 +150,7 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 | **Strip** · built | the workout as bars; progress, then fingerprint | planned, next, done, record; on white, on rest colour, on a share card. Below 5 points per bar, outlines become pale solids | progress bar: "4 of 18 sets logged" |
 | **ExerciseFigure** · built | an exercise in two poses | start, end; 56, 136 and full width. **Part:** on S19 it moves between both; with reduced motion both stand side by side | image with the exercise name, or hidden beside a name |
 | **PlateBar** · built | one side of a loaded bar | any plates, empty bar | "25, 20, 15 and 1.25 per side" |
-| **TextField** · built | forms | empty, focused, valid, error, secret, several lines | the label stays visible; error is read with the field |
+| **TextField** · built | forms | empty, focused, valid, error, secret (with Show), several lines; tells the password manager what it holds | the label stays visible; error is read with the field |
 | **Segmented** · built | two to four views | selected, stacked in large text | tabs |
 | **Skeleton** · built | loading from the network | slow fade in and out; still with reduced motion | "Loading" once for the group |
 
@@ -234,7 +234,7 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 - **a11y** "Monday 14 December, trained"
 
 ### List row — `ListRow`, `ListGroup` · built
-- **variants** opens a screen, value, switch, checkbox, one of many, danger, with figure or avatar
+- **variants** opens a screen, value, switch, checkbox, one of many, danger, acts at once (no arrow), with figure or avatar
 - **states** disabled, locked ("Pro" with a lock, still opens an explanation), selected
 - The whole row is the target. The switch has a tick when on
 

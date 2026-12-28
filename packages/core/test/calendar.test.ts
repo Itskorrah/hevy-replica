@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, localDateOf, restDays, weekStart, weekStreak } from '../src/calendar.ts';
+import { ageOn, addDays, localDateOf, restDays, weekStart, weekStreak } from '../src/calendar.ts';
 
 const MON = 1;
 const SUN = 0;
@@ -43,4 +43,13 @@ describe('rest days', () => {
   it('counts days since the last workout', () => expect(restDays(['2026-12-20', '2026-12-26'], today)).toBe(3));
   it('is zero on a training day', () => expect(restDays([today], today)).toBe(0));
   it('is unknown with no history', () => expect(restDays([], today)).toBeNull());
+});
+
+describe('ageOn', () => {
+  it('turns on the birthday, not a day before', () => {
+    expect([ageOn('2010-12-30', '2026-12-29'), ageOn('2010-12-29', '2026-12-29'), ageOn('2010-01-01', '2026-12-29')]).toEqual([15, 16, 16]);
+  });
+  it('handles 29 February', () => {
+    expect([ageOn('2008-02-29', '2024-02-28'), ageOn('2008-02-29', '2024-02-29'), ageOn('2008-02-29', '2025-02-28'), ageOn('2008-02-29', '2025-03-01')]).toEqual([15, 16, 16, 17]);
+  });
 });

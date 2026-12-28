@@ -11,11 +11,11 @@ const pick = <T,>(list: T[]): T | undefined => list[Math.floor(Math.random() * l
 const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
 
 /**
- * Logs as fast as the screen can follow, through the same calls as the buttons. A journal in a file of its own notes
+ * Logs without stopping, with up to `pause` milliseconds in between, through the same calls as the buttons. A journal in a file of its own notes
  * what is about to be written and what the screen has shown. `replica/lab/kill-test.py` kills the app at a random
  * moment and checks that the database still holds everything the screen had shown.
  */
-export async function drive(): Promise<never> {
+export async function drive(pause: number): Promise<never> {
   const journal = openDatabaseSync('journal.db');
   journal.execSync('PRAGMA journal_mode = WAL; CREATE TABLE IF NOT EXISTS log (n INTEGER PRIMARY KEY, step TEXT, session TEXT, saved TEXT, sets INTEGER); DELETE FROM log;');
   const note = (step: string, session: unknown, saved: string | null, sets: number) =>
@@ -25,11 +25,12 @@ export async function drive(): Promise<never> {
     if (step === 'before') sets = live.get().session?.exercises.flatMap((e) => e.sets).filter((s) => s.done).length ?? 0;
     note(step, session, saved, saved ? sets : 0);
   });
+  // First of all, before anything can start a workout: what the app came back with.
   note('after', live.get().session, null, 0);
 
   for (;;) {
     act();
-    await wait(Math.random() * 25);
+    await wait(Math.random() * pause);
   }
 }
 

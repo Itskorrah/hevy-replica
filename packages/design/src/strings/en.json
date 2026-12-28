@@ -92,5 +92,9 @@
   "plan.perMonth": "{price} a month",
   "sheet.close": "Close",
   "header.back": "Back",
-  "button.busy": "{label}, working"
+  "button.busy": "{label}, working",
+  "field.show": "Show {label}",
+  "field.hide": "Hide {label}",
+  "field.showShort": "Show",
+  "field.hideShort": "Hide"
 }

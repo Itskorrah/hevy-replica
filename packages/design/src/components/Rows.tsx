@@ -162,17 +162,28 @@ interface FieldProps {
   maxLength?: number;
   onBlur?: () => void;
   keyboard?: 'default' | 'email-address';
+  /** Lets the phone's password manager fill in or suggest the right thing. */
+  fill?: 'email' | 'password' | 'new-password';
+  onSubmit?: () => void;
 }
 
 /** Text entry for forms. The label stays visible, and an error says what to do. */
-export function TextField({ label, value, onChange, error, ok, hint, secure, multiline, placeholder, autoFocus, maxLength, onBlur, keyboard = 'default' }: FieldProps) {
-  const { c } = useTheme();
+export function TextField({ label, value, onChange, error, ok, hint, secure, multiline, placeholder, autoFocus, maxLength, onBlur, onSubmit, fill, keyboard = 'default' }: FieldProps) {
+  const { c, s } = useTheme();
   const [focused, setFocused] = useState(false);
+  const [shown, setShown] = useState(false);
   const note = error ?? ok ?? hint;
   const strong = focused || !!error;
   return (
     <View style={styles.fieldWrap}>
-      <T kind="label">{label}</T>
+      <View style={styles.fieldHead}>
+        <T kind="label" style={styles.text}>{label}</T>
+        {secure && (
+          <Press onPress={() => setShown(!shown)} accessibilityRole="button" accessibilityLabel={s(shown ? 'field.hide' : 'field.show', { label })} hitSlop={space[3]}>
+            <T kind="label" color="textMuted">{s(shown ? 'field.hideShort' : 'field.showShort')}</T>
+          </Press>
+        )}
+      </View>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -182,7 +193,11 @@ export function TextField({ label, value, onChange, error, ok, hint, secure, mul
         placeholderTextColor={c.textMuted}
         autoFocus={autoFocus}
         maxLength={maxLength}
-        secureTextEntry={secure}
+        secureTextEntry={secure && !shown}
+        autoComplete={fill}
+        autoCorrect={fill ? false : undefined}
+        returnKeyType={onSubmit ? 'done' : undefined}
+        onSubmitEditing={onSubmit}
         multiline={multiline}
         keyboardType={keyboard}
         autoCapitalize={keyboard === 'email-address' || secure ? 'none' : 'sentences'}
@@ -223,6 +238,7 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, borderRadius: radius.md, borderWidth: 1, paddingStart: space[3], paddingEnd: 2 },
   input: { flex: 1, paddingVertical: space[2] },
   fieldWrap: { gap: 6 },
+  fieldHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   textField: { minHeight: 52, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[3] },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
   fieldNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },

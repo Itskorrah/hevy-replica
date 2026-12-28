@@ -1,0 +1,26 @@
+{
+  // The local server for development. Start it with "pnpm server"; see README.md here. Nothing in this file is secret.
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "training-log",
+  "api": { "port": 54321, "schemas": ["public"], "max_rows": 1000 },
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    "migrations": { "enabled": true },
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+  "auth": {
+    "site_url": "http://127.0.0.1:3000",
+    "minimum_password_length": 8,
+    // Here an account works at once. The real server asks to confirm the address first (Stage 5).
+    "email": { "enable_signup": true, "enable_confirmations": false }
+  },
+  "storage": { "enabled": true, "file_size_limit": "50MiB" },
+  "local_smtp": { "enabled": true, "port": 54324 },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  // Runs as plain programs on the Mac, so no container program is needed.
+  "experimental": { "stack": { "enabled": true } }
+}
