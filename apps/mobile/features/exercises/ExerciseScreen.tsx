@@ -59,15 +59,16 @@ function Summary({ e }: { e: Exercise }) {
         </View>
       </View>
       <View style={{ gap: space[3] }}>
-        <View style={{ paddingHorizontal: size.gutter }} accessible>
-          <T kind="small" color="textMuted">{recordName(kind)}</T>
-          <T kind="figureNow">{latest?.value ? f.record(kind, latest.value) : '–'}</T>
-          {latest && <T kind="small" color="textMuted">{f.day(latest.day, today())}</T>}
-        </View>
         <View style={{ paddingHorizontal: size.gutter }}>
           {points.filter((p) => p.value !== null).length > 1
             ? <LineChart title={recordName(kind)} series={[{ id: kind, label: recordName(kind), points: points.map((p) => p.value), tone: 'now' }]} labels={points.map((p) => f.shortDay(p.day))} format={(n) => f.record(kind, n)} />
-            : <T color="textMuted">{t('exercise.one')}</T>}
+            : (
+              <View accessible style={{ gap: space[1] }}>
+                <T kind="strong">{recordName(kind)}</T>
+                <T kind="figureNow">{latest?.value ? f.record(kind, latest.value) : '–'}</T>
+                <T kind="small" color="textMuted">{t('exercise.one')}</T>
+              </View>
+            )}
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2], paddingHorizontal: size.gutter }}>
           {kinds.map((k) => <Chip key={k} label={recordName(k)} selected={k === kind} onPress={() => setKind(k)} />)}

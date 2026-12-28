@@ -54,9 +54,9 @@ export function Sheets({ session, ask, onAsk, onFinish, onDiscard }: Props) {
       const open = session.exercises.flatMap((e) => e.sets.filter((s) => !s.done).map((s) => canLog(s, e.type)));
       const ready = open.filter(Boolean).length;
       return (
-        <Question title={t('workout.open.title', { count: open.length })} text={ready < open.length ? t('workout.open.empty', { count: open.length - ready }) : t('workout.open.detail')} onClose={close}>
-          {ready > 0 && <Button label={t(ready === open.length ? 'workout.open.all' : 'workout.open.ready', { count: ready })} full onPress={() => { if (live.send({ type: 'complete_open' })) onFinish(); }} />}
-          <Button label={t('workout.open.leave')} variant={ready ? 'neutral' : 'primary'} full onPress={onFinish} />
+        <Question title={t('workout.open.title', { count: open.length })} text={ready === 0 ? t('workout.open.none', { count: open.length }) : ready < open.length ? t('workout.open.empty', { count: open.length - ready }) : t('workout.open.detail')} onClose={close}>
+          {ready > 0 && <Button label={t(ready === open.length ? 'workout.open.all' : 'workout.open.ready', { count: ready === open.length ? open.length : ready })} full onPress={() => { if (live.send({ type: 'complete_open' })) onFinish(); }} />}
+          <Button label={t('workout.open.leave', { count: open.length })} variant={ready ? 'neutral' : 'primary'} full onPress={onFinish} />
           <Button label={t('common.goBack')} variant="text" full onPress={close} />
         </Question>
       );

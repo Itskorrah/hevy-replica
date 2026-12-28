@@ -14,11 +14,14 @@ export function stripOf(exercises: Pick<Session['exercises'][number], 'sets'>[])
   });
 }
 
+interface Place { name: string; state?: { routes: Place[] } }
+const has = (routes: Place[] | undefined, prefix: string): boolean => !!routes?.some((r) => r.name.startsWith(prefix) || has(r.state?.routes, prefix));
+
 /** True when the workout screen is not already open below or on top of this one. */
 export function useWorkoutElsewhere(): boolean {
-  const routes = useRootNavigationState()?.routes;
+  const routes = useRootNavigationState()?.routes as Place[] | undefined;
   const { session } = useWorkout();
-  return !!session && !routes?.some((r) => r.name.startsWith('workout/'));
+  return !!session && !has(routes, 'workout/');
 }
 
 /** The minimised workout: one tap brings it back. */

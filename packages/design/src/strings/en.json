@@ -69,6 +69,7 @@
   "post.comment": "Comment",
   "post.share": "Share",
   "post.more": "{n} more exercises",
+  "post.moreOne": "1 more exercise",
   "post.private": "Only you",
   "media.position": "{n} of {total}",
   "media.failed": "Could not load",

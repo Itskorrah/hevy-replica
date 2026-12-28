@@ -36,8 +36,8 @@ export function StatRow({ stats, big }: { stats: Stat[]; big?: boolean }) {
     <View style={[styles.stats, large && styles.statsTall]}>
       {stats.map((x) => (
         <View key={x.label} accessible accessibilityLabel={[x.label, x.value, x.change && s(`stat.${x.change.direction}`, { value: x.change.text })].filter(Boolean).join(', ')} style={large ? styles.statWide : styles.stat}>
-          <T kind={big ? 'heading' : 'title'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.value}</T>
           <T kind="small" color="textMuted">{x.label}</T>
+          <T kind={big ? 'heading' : 'title'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{x.value}</T>
           {x.change && (
             <View style={styles.change}>
               <Icon name={x.change.direction === 'up' ? 'trendUp' : x.change.direction === 'down' ? 'trendDown' : 'trendFlat'} size={14} color={x.change.direction === 'up' ? 'success' : 'textMuted'} />
@@ -144,7 +144,7 @@ export function WorkoutPost(p: PostProps) {
             {e.record && <View style={[styles.medal, { backgroundColor: c.record }]}><Icon name="record" size={13} color="onRecord" filled /></View>}
           </View>
         ))}
-        {!!p.more && <T kind="small" color="textMuted">{s('post.more', { n: p.more })}</T>}
+        {!!p.more && <T kind="small" color="textMuted">{p.more === 1 ? s('post.moreOne') : s('post.more', { n: p.more })}</T>}
       </View>
       {!p.plain && (p.onShare || p.likes !== undefined) && (
         <View style={[styles.actions, { borderTopColor: c.border }]}>

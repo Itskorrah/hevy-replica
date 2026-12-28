@@ -242,9 +242,12 @@
   "you.weeks": "Hours a week",
   "you.week": "Week of {day}",
   "you.hours": "{n} h",
-  "you.thisWeek": "{n} h this week",
   "train.running.title": "A workout is running",
   "train.running.detail": "Go back to it, or delete it and start a new one.",
   "train.running.open": "Continue workout",
-  "train.running.discard": "Discard it and start new"
+  "train.running.discard": "Discard it and start new",
+  "workout.open.none": "They have no values yet.",
+  "workout.open.none_one": "It has no values yet.",
+  "workout.open.leave_one": "Leave it out",
+  "workout.open.all_one": "Log it"
 }

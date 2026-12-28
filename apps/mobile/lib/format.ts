@@ -58,7 +58,7 @@ export function formatter({ locale, decimal, group, clock24, weightUnit, distanc
     return text;
   };
   const totalKg = (kg: number) => `${big(shownKg(kg, weightUnit))} ${weightUnit}`;
-  const oneKg = (kg: number) => `${plain(Math.round(shownKg(kg, weightUnit) * 10) / 10)} ${weightUnit}`;
+  const oneKg = (kg: number) => `${plain(shownKg(kg, weightUnit))} ${weightUnit}`;
 
   return {
     weightUnit, decimal, distanceUnitFor, raw, cell, spoken, clock, totalKg, oneKg, plain, spokenTime,
@@ -96,7 +96,9 @@ export function formatter({ locale, decimal, group, clock24, weightUnit, distanc
     },
     record(kind: RecordKind, value: number): string {
       switch (kind) {
-        case 'heaviest_weight': case 'best_e1rm': return oneKg(value);
+        case 'heaviest_weight': return oneKg(value);
+        // An estimate: more than one decimal would pretend to know.
+        case 'best_e1rm': return `${plain(Math.round(shownKg(value, weightUnit) * 10) / 10)} ${weightUnit}`;
         case 'best_set_volume': case 'best_session_volume': return totalKg(value);
         case 'most_reps_set': case 'most_reps_session': return t('unit.reps', { count: value });
         case 'longest_time': return clock(value);

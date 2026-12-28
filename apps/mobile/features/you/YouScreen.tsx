@@ -59,9 +59,8 @@ function Top() {
     <View style={{ gap: space[5], paddingBottom: space[4] }}>
       <View style={{ paddingHorizontal: size.gutter }}><StatRow stats={[{ label: t('you.workouts'), value: f.whole(count) }]} big /></View>
       {weeks.some((w) => w.hours > 0) && (
-        <View style={{ paddingHorizontal: size.gutter, gap: space[2] }}>
-          <T kind="strong">{t('you.thisWeek', { n: f.count(weeks.at(-1)?.hours ?? 0) })}</T>
-          <BarChart title={t('you.weeks')} bars={weeks.map((w) => ({ label: f.shortDay(w.day), long: t('you.week', { day: f.shortDay(w.day) }), value: w.hours }))} format={(n) => t('you.hours', { n: f.count(n) })} />
+        <View style={{ paddingHorizontal: size.gutter }}>
+          <BarChart title={t('you.weeks')} bars={weeks.map((w) => ({ label: String(Number(w.day.slice(8))), long: t('you.week', { day: f.shortDay(w.day) }), value: w.hours }))} format={(n) => t('you.hours', { n: f.count(n) })} />
         </View>
       )}
       <ListGroup><ListRow title={t('you.exercises')} icon="train" onPress={() => router.push('/exercises')} /></ListGroup>
