@@ -27,6 +27,7 @@ function Screens() {
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="gallery/index" />
           <Stack.Screen name="gallery/[page]" />
+          <Stack.Screen name="proofs" />
         </Stack.Protected>
       </Stack>
     </NavigationTheme>

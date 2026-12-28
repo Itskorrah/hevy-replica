@@ -1,0 +1,8 @@
+{
+  "type": "widget",
+  "name": "TrainingWidgets",
+  "displayName": "Training log",
+  "bundleIdentifier": ".widgets",
+  "deploymentTarget": "17.0",
+  "frameworks": ["SwiftUI", "ActivityKit", "AppIntents"]
+}

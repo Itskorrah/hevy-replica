@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@bacons/apple-targets": "5.0.0",
     "@log/core": "workspace:*",
     "@log/design": "workspace:*",
     "@shopify/react-native-skia": "2.14.0",
@@ -43,5 +44,10 @@
     "@types/react": "~19.3.0",
     "better-sqlite3": "^13.2.0",
     "typescript": "~6.0.3"
+  },
+  "expo": {
+    "autolinking": {
+      "nativeModulesDir": "./native"
+    }
   }
 }

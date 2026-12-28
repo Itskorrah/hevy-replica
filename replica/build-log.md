@@ -12,3 +12,5 @@ One line per screen or piece of the foundation. Stage 4, `/replica-build`.
 | S11 | 2026-12-29 | partial | Empty state only. |
 | S44 | 2026-12-29 | partial | Licences, and the component gallery in development builds. |
 | tab bar | 2026-12-29 | done | The running-workout bar above it comes with the logger. VoiceOver has no tab role, so tabs are buttons on iOS. |
+| proof: watch target | 2026-12-29 | done | Builds and embeds in the app. Needed the watchOS 26.5 platform (3.96 GB). Not yet run on a watch simulator. |
+| proof: Live Activity | 2026-12-29 | done | With the app killed, the lock screen button relaunched it, wrote the command and showed "Logged". Harder than expected: the bundler had to be restarted after adding the plugin, and the first cold start took about 10 seconds. M6 must localise the two words and hide the button while it works. |

@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.traininglog.placeholder"
+      "bundleIdentifier": "app.traininglog.placeholder",
+      "infoPlist": {
+        "NSSupportsLiveActivities": true
+      }
     },
     "android": {
       "package": "app.traininglog.placeholder"
@@ -29,6 +32,12 @@
             "image": "./assets/splash-dark.png",
             "backgroundColor": "#000000"
           }
+        }
+      ],
+      [
+        "@bacons/apple-targets",
+        {
+          "root": "../../targets"
         }
       ]
     ],

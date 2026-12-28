@@ -14,6 +14,7 @@
     "app",
     "features",
     "lib",
+    "native",
     "gallery",
     "db",
     "test",

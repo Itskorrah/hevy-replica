@@ -817,8 +817,8 @@ Read on 2026-12-28.
 
 | assumption | milestone |
 | --- | --- |
-| our Swift code reliably handles a Live Activity tap while the app is closed | M0 |
-| the native target plugin works with the chosen Expo version | M0 |
+| our Swift code reliably handles a Live Activity tap while the app is closed | M0: **passed on the simulator** (app killed, lock screen button, command file written). The first cold start in a development build took about 10 seconds; measure a release build on a real phone at M6 |
+| the native target plugin works with the chosen Expo version | M0: **passed**, widget extension and watch app build inside the app |
 | Android's workout service keeps its timer on phones from several makers | M0, then real devices |
 | React Native keeps ticking a set under 100 ms | M1 |
 | Supabase's native local mode works on this Mac without containers | M1 |

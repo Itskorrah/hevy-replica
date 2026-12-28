@@ -93,6 +93,9 @@ Last updated: 2026-12-29, end of Stage 3.
 | D40 | 2026-12-29 | The first time an exercise is done sets its records without a medal or banner | "gold means a record": four banners for trying something new would mean nothing |
 | D41 | 2026-12-29 | Records for weight and short distance are weight and distance; for cardio "best time" is the fastest pace, kept beside longest distance and time | the original lists none for the first and is unclear on the second |
 | D42 | 2026-12-29 | Added `user_settings.later_sets_follow` to the schema | D30 says it can be switched off, and nothing stored that |
+| D43 | 2026-12-29 | Keep `@bacons/apple-targets` 5.0.0, the first choice, for the widget and watch targets in `targets/` | the milestone 0 proof passed; the fallback plugin of our own is not needed. Building for iPhone now needs Apple's watchOS platform installed |
+| D44 | 2026-12-29 | The bridge to the lock screen is a local Expo module in `apps/mobile/native/` that finds the app target's ActivityKit code by its Objective-C name | a pod cannot import the app target, and the activity type must be the same one the button's action updates |
+| D45 | 2026-12-29 | A surface's button writes one command file each into `Documents/commands/` | proven with the app killed; two writers cannot damage each other's files |
 
 ### Where we differ from the original on purpose
 
