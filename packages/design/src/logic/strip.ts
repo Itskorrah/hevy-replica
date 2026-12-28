@@ -1,4 +1,6 @@
-export type SetType = 'normal' | 'warmup' | 'failure' | 'drop';
+import type { SetType } from '@log/core';
+
+export type { SetType };
 export interface StripSet {
   done: boolean;
   /** Load against the heaviest set of this exercise, 0 to 1. Leave out when there is no weight. */

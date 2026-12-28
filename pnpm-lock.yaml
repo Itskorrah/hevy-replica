@@ -26,6 +26,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@log/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@log/design':
         specifier: workspace:*
         version: link:../../packages/design
@@ -94,8 +97,17 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
+  packages/core:
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
   packages/design:
     dependencies:
+      '@log/core':
+        specifier: workspace:*
+        version: link:../core
       '@shopify/react-native-skia':
         specifier: '*'
         version: 2.14.0(f65956b7660a79c9cde0665551824ed2)
@@ -5194,7 +5206,7 @@ snapshots:
       '@jest/schemas': 29.6.3
       '@types/istanbul-lib-coverage': 2.0.6
       '@types/istanbul-reports': 3.0.4
-      '@types/node': 26.6.12
+      '@types/node': 24.19.5
       '@types/yargs': 17.0.35
       chalk: 4.1.2
 
@@ -7439,7 +7451,7 @@ snapshots:
   jest-util@29.7.0:
     dependencies:
       '@jest/types': 29.6.3
-      '@types/node': 26.6.12
+      '@types/node': 24.19.5
       chalk: 4.1.2
       ci-info: 3.9.0
       graceful-fs: 4.2.12
@@ -7456,7 +7468,7 @@ snapshots:
 
   jest-worker@29.7.0:
     dependencies:
-      '@types/node': 26.6.12
+      '@types/node': 24.19.5
       jest-util: 29.7.0
       merge-stream: 2.0.0
       supports-color: 8.1.1

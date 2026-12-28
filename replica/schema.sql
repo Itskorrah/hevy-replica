@@ -123,6 +123,8 @@ create table public.user_settings (
   keep_awake boolean not null default true,
   live_pr_banner boolean not null default true,
   inline_stopwatch boolean not null default true,
+  -- Changing a value also changes later unticked sets that held the same carried-over one.
+  later_sets_follow boolean not null default true,
   plate_calculator boolean not null default true,
   timer_sound text not null default 'default' check (char_length(timer_sound) <= 40),
   timer_volume text not null default 'high' check (timer_volume in ('off', 'low', 'normal', 'high')),

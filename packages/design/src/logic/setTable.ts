@@ -1,10 +1,8 @@
+import type { ExerciseType, LoadEntry } from '@log/core';
 import type { StringKey, Vars } from '../strings';
 
-export type ExerciseType =
-  | 'weight_reps' | 'reps_only' | 'bodyweight_plus' | 'bodyweight_minus'
-  | 'duration' | 'weight_duration' | 'distance_duration' | 'weight_distance' | 'custom_metric';
+export type { ExerciseType, LoadEntry };
 export type FieldKey = 'weight' | 'reps' | 'rpe' | 'time' | 'distance' | 'count';
-export type LoadEntry = 'total' | 'per_side';
 
 export interface Column {
   key: FieldKey;

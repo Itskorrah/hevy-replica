@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@log/core": "workspace:*",
     "@log/design": "workspace:*",
     "@shopify/react-native-skia": "2.14.0",
     "expo": "~58.1.5",
