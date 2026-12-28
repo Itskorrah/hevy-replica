@@ -112,6 +112,7 @@ select t.workout('ann', 'w-private', 'private', '2026-12-01');
 select t.workout('ann', 'w-followers', 'followers', '2026-12-08');
 select t.workout('ann', 'w-everyone', 'everyone', '2026-12-15');
 select t.workout('eve', 'w-eve', 'everyone', '2026-12-15');
+update public.workout_exercises set load_entry = 'per_side' where id = t.id('w-followerse');
 
 insert into public.routine_folders (id, user_id, title) values (t.id('folder'), t.id('ann'), 'Push');
 insert into public.routines (id, user_id, folder_id, title) values (t.id('routine'), t.id('ann'), t.id('folder'), 'Day 1');
@@ -125,6 +126,13 @@ insert into public.subscriptions (user_id, store, product, status, store_transac
   (t.id('bob'), 'app_store', 'monthly', 'expired', 'tx2', now() - interval '1 day');
 
 -- 3. Constraints -----------------------------------------------------------
+
+insert into public.exercise_prefs (user_id, exercise_id, load_entry) values (t.id('ann'), t.id('bench'), 'per_side');
+select t.ok((select load_entry = 'total' from public.workout_exercises where id = t.id('w-everyonee'))
+  and (select load_entry = 'total' from public.exercises where id = t.id('bench')),
+  'changing how a weight is typed leaves old workouts and the exercise alone');
+select t.refused(format('update public.exercise_prefs set load_entry = ''double'' where user_id = %L', t.id('ann')),
+  'only one dumbbell or everything lifted', '23514');
 
 select t.refused(format('insert into public.workout_sets (user_id, workout_exercise_id, position, reps) values (%L, %L, 1, 0)',
   t.id('ann'), t.id('w-privatee')), '0 reps is refused on a normal set', '23514');
@@ -220,6 +228,8 @@ select t.ok((select array_agg(title order by title) = array['w-everyone', 'w-fol
 select t.ok((select count(*) = 2 from public.visible_workout_sets s join public.visible_workouts w on w.id = s.workout_id where w.user_id = t.id('ann')),
   'a follower sees the sets of shared workouts only');
 select t.ok((select bool_and(volume_kg = 226.8) from public.visible_workouts where user_id = t.id('ann')), 'others see volume without body weight');
+select t.ok((select array_agg(e.load_entry order by e.load_entry) = array['per_side', 'total'] from public.visible_workout_exercises e
+  join public.visible_workouts w on w.id = e.workout_id where w.user_id = t.id('ann')), 'others see whether a weight is per dumbbell');
 select t.ok((select count(*) = 0 from public.visible_records where user_id = t.id('ann') and kind = 'best_set_volume')
   and (select count(*) = 2 from public.visible_records where user_id = t.id('ann')), 'others never see volume records');
 select t.ok((select count(*) = 0 from public.visible_heart_rate), 'heart rate is hidden by default');

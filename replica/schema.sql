@@ -311,6 +311,8 @@ create table public.exercise_prefs (
   exercise_id uuid not null references public.exercises(id) on delete cascade,
   weight_unit public.weight_unit,
   rest_seconds integer check (rest_seconds between 0 and 3600),
+  -- How this person types the weight. Null follows the exercise.
+  load_entry text check (load_entry in ('total', 'per_side')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   edited_at timestamptz not null default now(),
@@ -700,6 +702,8 @@ create table public.workout_exercises (
   primary_muscle public.muscle not null,
   secondary_muscles public.muscle[] not null default '{}',
   bodyweight_factor numeric(4,3) not null default 0 check (bodyweight_factor between 0 and 1),
+  -- What the typed weight meant that day: one dumbbell ('per_side') or everything lifted ('total').
+  load_entry text not null default 'total' check (load_entry in ('total', 'per_side')),
   position smallint not null check (position >= 0),
   superset_group smallint check (superset_group between 0 and 50),
   rest_seconds integer check (rest_seconds between 0 and 3600),
@@ -1469,7 +1473,7 @@ where w.user_id = (select auth.uid())
 
 create view public.visible_workout_exercises with (security_barrier = true) as
 select e.id, e.workout_id, e.user_id, e.exercise_id, e.exercise_name, e.exercise_type, e.equipment,
-  e.primary_muscle, e.secondary_muscles, e.position, e.superset_group, e.notes
+  e.primary_muscle, e.secondary_muscles, e.load_entry, e.position, e.superset_group, e.notes
 from public.workout_exercises e
 where private.can_view_workout((select auth.uid()), e.workout_id);
 

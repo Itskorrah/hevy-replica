@@ -165,7 +165,10 @@ This is the most important data in the app.
 - SQLite runs with its write-ahead log and full synchronisation, so a dead battery costs at most the digits being typed.
 - Timers are stored as end times, never as counters. After a restart the clock is simply right.
 - On launch, an unfinished session opens again without a question. After 12 hours without a change the app asks whether to finish, continue or discard.
-- Finishing turns the session into a workout and an outbox row in one transaction.
+- Finishing turns the session into a workout and an outbox row in one transaction. Nothing has to be confirmed first: the next screen (S23) shows the saved workout and edits it in place.
+- That outbox row is held until S23 closes, the app goes to the background, or 10 minutes pass. Others never see a workout before its owner did, and the first upload already has the title, photos and visibility.
+- "Not finished?" on S23 turns the workout back into a session, in one transaction, while the row is still held. After that it opens the editor (S26).
+- Changing a value also changes later unticked sets of the same exercise that still hold the same carried-over value. Sets with a routine target of their own, and ticked sets, never change. This rule lives in `packages/core`.
 
 ### One command log for phone, lock screen and watch
 
@@ -202,6 +205,8 @@ All of this lives in `packages/core`. It has no input or output, so it can be te
 **Body weight and old workouts.** Each workout stores the body weight used, taken from the latest measurement on or before that day. If none exists it stays unknown: added weight still counts, and the app offers to fill it in once. A later weigh-in never changes the past.
 
 **Units.** Metric values are the truth for calculation. The number and unit you typed are stored beside them and shown again when the unit matches, so 100 lb never turns into 99.9.
+
+**One or two dumbbells.** `load_entry` says what the typed weight means: `per_side` is one dumbbell, `total` is everything lifted. The exercise has a default, `exercise_prefs` holds the person's own choice, and each `workout_exercises` row stores what was meant that day. Volume doubles `per_side`. Records and one-rep max compare the typed weight, and only sets with the same meaning, so switching never makes a false record.
 
 **One-rep max.** Brzycki up to 10 reps, Epley from 11 to 30, then flat:
 
@@ -255,7 +260,7 @@ Files follow the same rules. Every file path starts with its owner's ID.
 
 ### Verified on a real engine
 
-`sh replica/schema-test/run.sh` starts a separate PostgreSQL 17.12, applies the schema and runs 73 checks plus one with two writers at once. All pass `[T]`. They cover isolation between people, following, blocking, comments, billing, files and account deletion.
+`sh replica/schema-test/run.sh` starts a separate PostgreSQL 17.12, applies the schema and runs 76 checks plus one with two writers at once. All pass `[T]`. They cover isolation between people, following, blocking, comments, billing, files and account deletion.
 
 The tests found three real faults, now fixed: two missing indexes, and account deletion failing when a person's custom exercise was used in their own workout.
 
@@ -546,7 +551,8 @@ apps/mobile/        Expo app: app/ (routes), features/, db/ (local schema, sync)
 apps/web/           shared links, deletion page, legal pages
 apps/wear/          Wear OS app (milestone 11)
 targets/            SwiftUI: widgets and Live Activity, watch app, shared SessionKit
-packages/design/    tokens, theme generator, shared components with a gallery screen
+packages/design/    theme generator, shared components, drawings, Swift and Kotlin constants.
+                    Tokens come from replica/design/tokens.json; the gallery is in apps/mobile
 packages/core/      calculations, session commands, import readers, Trainer
 packages/content/   exercises, programs, translations
 packages/api/       types generated from the database
@@ -758,7 +764,9 @@ The other could-haves sit inside earlier milestones. [build-plan.csv](build-plan
 | Watch and phone both edited | command log, later value per field wins |
 | Deleting a folder | its routines stay, outside any folder |
 | Deleting a custom exercise | with history it is archived, without it is removed |
-| Onboarding order | first workout first; account, survey and offer later. Stage 3 designs it |
+| Onboarding order | first workout first; an account is offered after the first saved one, no survey, no offer before that. See `design/README.md`, question 6 |
+| One or two dumbbells | stored per person and per logged exercise, see Calculations |
+| When is a workout saved? | at the tap on Finish; the upload waits for the review screen |
 
 ## Riskiest parts
 
