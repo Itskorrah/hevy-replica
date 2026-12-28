@@ -35,8 +35,9 @@ export function sessionStore(open: () => Store) {
       show({ session: get().session, failed: true });
       return false;
     }
-    show({ session, failed: false });
+    // Before the screen shows it, so everything shown is in the journal.
     trace?.('after', session, saved);
+    show({ session, failed: false });
     return true;
   };
   return {

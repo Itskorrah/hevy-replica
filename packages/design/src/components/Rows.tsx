@@ -28,7 +28,7 @@ interface ListRowBase {
   danger?: boolean;
 }
 type ListRowProps = ListRowBase & (
-  | { kind?: 'open'; value?: string; onPress?: () => void }
+  | { kind?: 'open'; value?: string; onPress?: () => void; /** Acts at once instead of opening something, so it gets no arrow. */ acts?: boolean }
   | { kind: 'toggle'; on: boolean; onChange: (on: boolean) => void }
   | { kind: 'check'; checked: boolean; onPress: () => void; single?: boolean }
 );
@@ -64,7 +64,7 @@ export function ListRow(p: ListRowProps) {
         <ToggleMark on={!!p.on} />
       )}
       {check && p.single && p.checked && <Icon name="check" filled />}
-      {!toggle && !check && p.onPress && !p.danger && <Icon name="forward" size={16} color="textMuted" />}
+      {!toggle && !check && p.onPress && !p.danger && !p.acts && <Icon name="forward" size={16} color="textMuted" />}
     </Press>
   );
 }

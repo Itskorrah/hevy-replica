@@ -80,8 +80,8 @@ function Menu({ session, e, onAsk }: { session: Session; e: SessionExercise; onA
     <Sheet open title={e.name} onClose={() => onAsk(null)}>
       <ListRow title={t('workout.menu.note')} icon="note" onPress={() => onAsk({ kind: 'note', exerciseId: e.id })} />
       <ListRow title={t('workout.menu.rest')} icon="timer" onPress={() => onAsk({ kind: 'rest', exerciseId: e.id })} />
-      {at > 0 && <ListRow title={t('workout.menu.up')} icon="up" onPress={() => move(at - 1)} />}
-      {at < session.exercises.length - 1 && <ListRow title={t('workout.menu.down')} icon="down" onPress={() => move(at + 1)} />}
+      {at > 0 && <ListRow title={t('workout.menu.up')} icon="up" acts onPress={() => move(at - 1)} />}
+      {at < session.exercises.length - 1 && <ListRow title={t('workout.menu.down')} icon="down" acts onPress={() => move(at + 1)} />}
       <ListRow title={t('workout.menu.remove')} icon="trash" danger onPress={remove} />
     </Sheet>
   );

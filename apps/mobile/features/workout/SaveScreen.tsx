@@ -1,8 +1,8 @@
 import { lengthS, localDateOf, sessionTotals, toWorkout, type Session } from '@log/core';
 import { Banner, Button, ConfirmDialog, ListGroup, ListRow, size, space, TextField, useTheme, WorkoutFigures } from '@log/design';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, View } from 'react-native';
 import { bodyWeightOn } from '../../db/body';
 import { getStore, settings } from '../../lib/boot';
 import { live, today, trainingChanged } from '../../lib/data';
@@ -15,7 +15,14 @@ import { Screen } from '../shell/Screen';
 /** S23. The workout in progress stays stored until Save has finished, so nothing is lost here either. */
 export function SaveScreen() {
   const { c } = useTheme();
+  const router = useRouter();
   const { session } = useWorkout();
+  // A link or an old address can lead here while nothing is being finished.
+  useEffect(() => {
+    if (live.get().session?.finishing) return;
+    if (live.get().session) router.replace('/workout');
+    else router.dismissTo('/');
+  }, [router]);
   return session?.finishing ? <Save session={session} /> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }
 
@@ -35,6 +42,14 @@ function Save({ session }: { session: Session }) {
   const back = () => {
     if (live.send({ type: 'reopen' })) router.back();
   };
+  // Android's back button has to take the finish back as well.
+  useEffect(() => {
+    const press = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (live.send({ type: 'reopen' })) router.back();
+      return true;
+    });
+    return () => press.remove();
+  }, [router]);
   const save = () => {
     const workout = toWorkout(session, { now: getStore().now(), title: title.trim() || suggested, localDate: date, bodyWeightKg });
     if (!live.complete(workout)) return setFailed(true);
