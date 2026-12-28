@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Training log",
+    "slug": "training-log",
+    "version": "0.0.0",
+    "scheme": "traininglog",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "app.traininglog.placeholder" },
+    "android": { "package": "app.traininglog.placeholder" },
+    "plugins": ["expo-router", "expo-font", "expo-splash-screen"],
+    "experiments": { "typedRoutes": true }
+  }
+}
