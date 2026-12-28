@@ -1,13 +1,13 @@
-# Handover: Stage 4 next
+# Handover: Stage 4 in progress
 
-Written 2026-12-29, at the end of Stage 3. This file assumes the reader knows nothing about the project. Everything needed is in this repository.
+Updated 2026-12-29, during Stage 4 (milestone M0). This file assumes the reader knows nothing about the project. Everything needed is in this repository.
 
 ## 1. Summary
 
 - **Goal:** a comprehensive, mobile-first alternative to the Hevy workout tracker, with its own name, design and content.
 - **Done:** Stage 1, research. Stage 2, architecture and database schema. Stage 3, design with shared components in code.
-- **Next:** Stage 4, `/replica-build`: the app itself, in milestones.
-- **What runs today:** a gallery of the components on the iPhone simulator. No feature works yet, so parity is 0.
+- **In progress:** Stage 4, `/replica-build`. In M0 everything is done except the Android alarm proof, which waits for the owner to accept Google's Android SDK licence.
+- **What runs today:** the app shell (three tabs, settings), the local database and the calculation library. Watch and Live Activity proofs pass on the simulator. Parity 1.1, 1 of 84 must-haves.
 - **Not decided yet:** product name, brand, prices and free limits.
 - **Repository:** https://github.com/Itskorrah/hevy-replica, branch `main`, public.
 
@@ -26,13 +26,13 @@ Checked on 2026-12-29.
 | --- | --- |
 | Working copy | `~/dev/hevy-replica` |
 | macOS, chip, memory | 26.5, Apple M2, 8 GB |
-| Xcode | 26.6, simulators for iOS 26.2 and 26.5 |
+| Xcode | 26.6, simulators for iOS 26.2 and 26.5, and watchOS 26.5 (building the app needs it) |
 | Node 24, pnpm 11, Git, GitHub CLI, CocoaPods | installed |
 | Python | `python3`, 3.9.6 |
 | PostgreSQL | 17.12 for the schema tests, in `/opt/homebrew/opt/postgresql@17`. Version 14 also runs on this Mac for other work; leave it alone |
 | All 11 replica skills | installed in `~/.claude/skills/` |
-| Gallery app | installed on the iPhone 17 simulator (iOS 26.5) |
-| **Missing** | Java, Android SDK, watchOS simulator, Supabase tools, Maestro |
+| The app | installed on the iPhone 17 simulator (iOS 26.5) |
+| **Missing** | Java, Android SDK, Supabase tools, Maestro |
 
 **Memory is the tight limit.** Never run the iPhone simulator and an Android emulator at the same time.
 
@@ -54,15 +54,15 @@ python3 ~/.claude/skills/replica-diff/parity.py replica/features.csv
 git push --dry-run origin main
 ```
 
-Expected: types, lint, 41 tests and the token check are clean; 76 schema checks plus one for two writers at once; 130 colour pairs with 0 failures; parity 0.0 with 226 features counted and 84 must-haves open; no push error.
+Expected: types, lint, 156 tests and the token check are clean; 76 schema checks plus one for two writers at once; 130 colour pairs with 0 failures; parity 1.1 with 226 features counted and 83 must-haves open; no push error.
 
-**Run the gallery:**
+**Run the app** (the gallery and the native proofs are under You, Settings, in development builds):
 
 ```bash
 cd apps/mobile && LANG=en_US.UTF-8 npx expo run:ios --device "iPhone 17"
 ```
 
-The first build takes several minutes. Later, `npx expo start --dev-client` is enough. `LANG` is needed, or CocoaPods fails.
+The first build takes several minutes. Later, `npx expo start --dev-client` is enough. `LANG` is needed, or CocoaPods fails. After changing `app.json` or `targets/`, run `npx expo prebuild --platform ios --clean` first. After adding a package, restart the bundler. On a new Mac, `xcodebuild -downloadPlatform watchOS` installs the watch platform.
 
 ## 4. What is not in the repository
 
