@@ -170,7 +170,7 @@ select t.ok((select rev from public.routines where id = t.id('routine')) > (sele
   'later changes get higher revisions');
 delete from public.routine_folders where id = t.id('folder');
 select t.ok((select folder_id is null and user_id is not null from public.routines where id = t.id('routine')), 'deleting a folder keeps its routines');
-select t.ok(exists (select 1 from public.sync_tombstones where kind = 'routine_folder' and entity_key = t.id('folder')::text), 'a deletion leaves a tombstone');
+select t.ok(exists (select 1 from public.sync_tombstones where kind = 'folder' and entity_key = t.id('folder')::text), 'a deletion leaves a tombstone');
 select t.ok((select rev from public.routines where id = t.id('routine')) > 0
   and (select max(rev) from (select rev from public.routines where user_id = t.id('ann') union all
        select rev from public.sync_tombstones where user_id = t.id('ann')) x)
@@ -336,6 +336,108 @@ select t.ok((select count(*) = 2 from private.jobs where kind = 'delete_file' an
   'deleting an account queues its files for removal');
 select t.ok((select count(*) = 1 from public.reports where target_id = t.id('eve') and reported_user_id is null), 'a report survives without naming the person');
 select t.ok((select count(*) = 3 from public.workouts where user_id = t.id('ann')), 'other people keep their data');
+
+-- 11. Sync -------------------------------------------------------------------
+-- fay has two phones, p1 and p2. Every push goes through the function, as the signed-in person.
+
+insert into auth.users (id, email) values (t.id('fay'), 'fay@example.test');
+insert into public.devices (id, user_id, platform) values (t.id('p1'), t.id('fay'), 'ios'), (t.id('p2'), t.id('fay'), 'ios');
+create function t.doc(title text, reps int default 5, ex text default 'bench', sid text default 'fs') returns jsonb language sql as $$
+  select jsonb_build_object('title', title, 'started_at', '2026-05-01T10:00:00Z', 'ended_at', '2026-05-01T11:00:00Z',
+    'time_zone', 'Europe/Berlin', 'local_date', '2026-05-01', 'duration_s', 3600, 'hidden_at', '2026-05-01T10:00:00Z', 'user_id', t.id('ann'), 'not_a_column', 1,
+    'exercises', jsonb_build_array(jsonb_build_object('id', t.id(sid || 'e'), 'exercise_id', t.id(ex), 'exercise_name', 'Bench press',
+      'exercise_type', 'weight_reps', 'equipment', 'barbell', 'primary_muscle', 'chest', 'secondary_muscles', jsonb_build_array('triceps'),
+      'bodyweight_factor', 0, 'load_entry', 'total',
+      'sets', jsonb_build_array(
+        jsonb_build_object('id', t.id(sid || '1'), 'set_type', 'warmup', 'weight_kg', 45.3592, 'weight_entered', 100, 'weight_unit', 'lb', 'reps', 8),
+        jsonb_build_object('id', t.id(sid || '2'), 'set_type', 'normal', 'weight_kg', 60, 'weight_entered', 60, 'weight_unit', 'kg', 'reps', reps)))))
+$$;
+create function t.push(phone text, mutation text, kind text, key text, op text, base bigint, edited timestamptz, content jsonb default null) returns jsonb language sql as $$
+  select public.sync_push(t.id(phone), jsonb_build_array(jsonb_build_object('mutation_id', t.id(mutation), 'kind', kind, 'key', key, 'op', op,
+    'base_rev', base, 'edited_at', edited, 'content', content))) -> 0
+$$;
+grant execute on all functions in schema t to authenticated;
+create table t.a (k text primary key, v jsonb);
+grant all on t.a to authenticated;
+
+select t.be('fay'); set role authenticated;
+insert into t.a values ('first', t.push('p1', 'm1', 'workout', t.id('fw')::text, 'upsert', 0, '2026-05-01 11:00Z', t.doc('One')));
+select t.ok((select v ->> 'status' = 'ok' and (v ->> 'rev')::int > 0 from t.a where k = 'first'), 'sync: a workout is taken');
+insert into t.a values ('again', t.push('p1', 'm1', 'workout', t.id('fw')::text, 'upsert', 0, '2026-05-01 11:00Z', t.doc('Changed')));
+select t.ok((select a.v = b.v from t.a a, t.a b where a.k = 'first' and b.k = 'again')
+  and (select count(*) = 1 and min(title) = 'One' from public.workouts), 'sync: a repeated change gets its first answer and does nothing');
+insert into t.a values ('pull', public.sync_pull(0, 100));
+select t.ok((select w -> 'content' ->> 'title' = 'One' and w ->> 'key' = t.id('fw')::text
+    and jsonb_array_length(w -> 'content' -> 'exercises' -> 0 -> 'sets') = 2
+    and w -> 'content' -> 'exercises' -> 0 -> 'sets' -> 0 ->> 'set_type' = 'warmup'
+    and (w -> 'content' -> 'exercises' -> 0 -> 'sets' -> 0 ->> 'weight_entered')::numeric = 100
+  from t.a, jsonb_array_elements(v -> 'items') w where k = 'pull' and w ->> 'kind' = 'workout'), 'sync: the other phone gets it whole and in order');
+select t.ok((select bool_and(user_id = t.id('fay') and hidden_at is null and published_at is null) from public.workouts)
+  and not (select v::text like '%hidden_at%' from t.a where k = 'pull'), 'sync: a phone cannot set the owner or what the server decides');
+select t.ok((select (v ->> 'next')::bigint = (select rev from public.sync_state) and not (v ->> 'more')::boolean from t.a where k = 'pull')
+  and (select jsonb_array_length(public.sync_pull((select rev from public.sync_state)) -> 'items') = 0), 'sync: after a pull there is nothing left to pull');
+
+-- Pages: following "next" from 0 with one item a page gives the same items as one large page.
+do $$
+declare since bigint := 0; p jsonb; seen int := 0;
+begin
+  for i in 1..20 loop
+    p := public.sync_pull(since, 1); seen := seen + jsonb_array_length(p -> 'items'); since := (p ->> 'next')::bigint;
+    exit when not (p ->> 'more')::boolean;
+  end loop;
+  perform t.ok(seen = (select jsonb_array_length(v -> 'items') from t.a where k = 'pull') and since = (select rev from public.sync_state), 'sync: small pages lose nothing');
+end $$;
+
+-- p1 and p2 both start from the first revision. p2 edits later, but p1 sends last.
+insert into t.a select 'p2', t.push('p2', 'm2', 'workout', t.id('fw')::text, 'upsert', (v ->> 'rev')::bigint, '2026-05-01 13:00Z', t.doc('Later', 6)) from t.a where k = 'first';
+insert into t.a select 'p1', t.push('p1', 'm3', 'workout', t.id('fw')::text, 'upsert', (v ->> 'rev')::bigint, '2026-05-01 12:00Z', t.doc('Earlier', 7)) from t.a where k = 'first';
+select t.ok((select v ->> 'kept' = 'server' and v -> 'item' -> 'content' ->> 'title' = 'Later' from t.a where k = 'p1')
+  and (select title = 'Later' from public.workouts), 'sync: the later edit wins, whatever arrives last');
+select t.ok((select count(*) = 1 and min(losing_version ->> 'title') = 'Earlier' and bool_and(losing_device_id = t.id('p1')) from public.sync_conflicts), 'sync: the version that lost is kept');
+insert into t.a select 'p1b', t.push('p1', 'm4', 'workout', t.id('fw')::text, 'upsert', (v ->> 'rev')::bigint, '2026-05-01 14:00Z', t.doc('Latest', 8)) from t.a where k = 'first';
+select t.ok((select title = 'Latest' from public.workouts) and (select count(*) = 1 from public.sync_conflicts where losing_version ->> 'title' = 'Later'), 'sync: a later edit from an older version wins and keeps the other');
+
+-- Deleting against editing.
+insert into t.a select 'gone-late', t.push('p2', 'm5', 'workout', t.id('fw')::text, 'delete', 0, '2026-05-01 13:30Z');
+select t.ok((select v ->> 'kept' = 'server' from t.a where k = 'gone-late') and (select count(*) = 1 from public.workouts), 'sync: an earlier deletion does not beat a later edit');
+insert into t.a select 'gone', t.push('p2', 'm6', 'workout', t.id('fw')::text, 'delete', (v ->> 'rev')::bigint, '2026-05-01 15:00Z') from t.a where k = 'p1b';
+select t.ok((select count(*) = 0 from public.workouts)
+  and (select count(*) = 1 from jsonb_array_elements(public.sync_pull(0) -> 'deleted') d where d ->> 'key' = t.id('fw')::text and d ->> 'rev' = (select v ->> 'rev' from t.a where k = 'gone')), 'sync: a deletion reaches the other phone');
+insert into t.a select 'late', t.push('p1', 'm7', 'workout', t.id('fw')::text, 'upsert', (v ->> 'rev')::bigint, '2026-05-01 14:30Z', t.doc('Too late')) from t.a where k = 'p1b';
+select t.ok((select v ->> 'kept' = 'server' and v -> 'item' = 'null' from t.a where k = 'late') and (select count(*) = 0 from public.workouts), 'sync: an edit from before the deletion stays deleted');
+insert into t.a select 'back', t.push('p1', 'm8', 'workout', t.id('fw')::text, 'upsert', (v ->> 'rev')::bigint, '2026-05-01 16:00Z', t.doc('Back')) from t.a where k = 'p1b';
+select t.ok((select title = 'Back' from public.workouts) and (select count(*) = 0 from public.sync_tombstones where kind = 'workout'), 'sync: an edit after the deletion brings it back');
+
+-- One bad change among good ones.
+insert into t.a values ('mixed', public.sync_push(t.id('p1'), jsonb_build_array(
+  jsonb_build_object('mutation_id', t.id('x1'), 'kind', 'workout', 'key', t.id('fw1'), 'op', 'upsert', 'base_rev', 0, 'edited_at', now(), 'content', t.doc('Good', 5, 'bench', 'g1')),
+  jsonb_build_object('mutation_id', t.id('x2'), 'kind', 'workout', 'key', t.id('fw2'), 'op', 'upsert', 'base_rev', 0, 'edited_at', now(), 'content', t.doc('Not my exercise', 5, 'bob-ex', 'g2')),
+  jsonb_build_object('mutation_id', t.id('x3'), 'kind', 'workout', 'key', t.id('fw3'), 'op', 'upsert', 'base_rev', 0, 'edited_at', now(), 'content', t.doc('', 5, 'bench', 'g3')),
+  jsonb_build_object('mutation_id', t.id('x4'), 'kind', 'workout', 'key', t.id('w-private'), 'op', 'upsert', 'base_rev', 0, 'edited_at', now(), 'content', t.doc('Stolen', 5, 'bench', 'g4')),
+  jsonb_build_object('mutation_id', t.id('x5'), 'kind', 'subscription', 'key', 'me', 'op', 'upsert', 'base_rev', 0, 'edited_at', now(), 'content', '{}'::jsonb),
+  jsonb_build_object('mutation_id', t.id('x6'), 'kind', 'settings', 'key', 'me', 'op', 'delete', 'base_rev', 999, 'edited_at', now()),
+  jsonb_build_object('mutation_id', t.id('x7'), 'kind', 'settings', 'key', 'me', 'op', 'upsert', 'base_rev', 0, 'edited_at', '2020-01-01T00:00:00Z', 'content', jsonb_build_object('weight_unit', 'lb')),
+  jsonb_build_object('mutation_id', t.id('x8'), 'kind', 'exercise_pref', 'key', t.id('bench'), 'op', 'upsert', 'base_rev', 0, 'edited_at', now() + interval '1 year', 'content', jsonb_build_object('rest_seconds', 150)))));
+select t.ok((select string_agg(x ->> 'status', ',' order by n) = 'ok,refused,refused,refused,refused,refused,ok,ok' from t.a, jsonb_array_elements(v) with ordinality y (x, n) where k = 'mixed'),
+  'sync: a refused change does not undo the others');
+select t.ok((select count(*) = 2 from public.workouts), 'sync: nothing of a refused workout remains');
+select t.ok((select weight_unit = 'lb' and default_rest_seconds = 90 from public.user_settings), 'sync: settings from before the sign-up win over the defaults, and others stay');
+select t.ok((select edited_at < now() + interval '6 minutes' and rest_seconds = 150 from public.exercise_prefs), 'sync: a wrong clock cannot win for ever');
+select t.refused(format('select public.sync_push(%L, (select jsonb_agg(1) from generate_series(1, 51)))', t.id('p1')), 'sync: at most 50 changes at once', '22023');
+select t.refused(format('select private.sync_write(%L, ''settings'', ''me'', now(), ''{}'')', t.id('ann')), 'sync: the inner functions are closed', '42501');
+reset role;
+select t.ok((select count(*) = 3 from public.workouts where user_id = t.id('ann')), 'sync: someone else''s workout is untouched');
+
+-- Someone else, and nobody.
+select t.be('bob'); set role authenticated;
+select t.ok((public.sync_pull(0) ->> 'items') not like '%Good%', 'sync: a pull holds only your own data');
+insert into t.a values ('thief', t.push('p1', 'm20', 'workout', t.id('fw1')::text, 'delete', 0, now()));
+reset role;
+select t.ok((select count(*) = 1 from public.workouts where id = t.id('fw1')), 'sync: nobody can delete someone else''s workout');
+select t.be(''); set role anon;
+select t.refused('select public.sync_pull(0)', 'signed out: no pull', '42501');
+select t.refused('select public.sync_push(null, ''[]'')', 'signed out: no push', '42501');
+reset role;
 
 \o
 select 'ok ' || n || ' - ' || name from t.passed order by n;

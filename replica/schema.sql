@@ -1294,7 +1294,7 @@ create trigger tombstone after delete on public.exercise_prefs
 create trigger tombstone after delete on public.pinned_notes
   for each row execute function private.write_tombstone('pinned_note', 'id');
 create trigger tombstone after delete on public.routine_folders
-  for each row execute function private.write_tombstone('routine_folder', 'id');
+  for each row execute function private.write_tombstone('folder', 'id');
 create trigger tombstone after delete on public.routines
   for each row execute function private.write_tombstone('routine', 'id');
 create trigger tombstone after delete on public.equipment_profiles
@@ -1302,7 +1302,7 @@ create trigger tombstone after delete on public.equipment_profiles
 create trigger tombstone after delete on public.trainer_profiles
   for each row execute function private.write_tombstone('trainer_profile', 'user_id');
 create trigger tombstone after delete on public.trainer_exercise_rules
-  for each row execute function private.write_tombstone('trainer_exercise_rule', 'exercise_id');
+  for each row execute function private.write_tombstone('trainer_rule', 'exercise_id');
 create trigger tombstone after delete on public.trainer_programs
   for each row execute function private.write_tombstone('trainer_program', 'id');
 create trigger tombstone after delete on public.trainer_workouts
@@ -1312,7 +1312,7 @@ create trigger tombstone after delete on public.import_batches
 create trigger tombstone after delete on public.workouts
   for each row execute function private.write_tombstone('workout', 'id');
 create trigger tombstone after delete on public.body_measurements
-  for each row execute function private.write_tombstone('body_measurement', 'measured_on');
+  for each row execute function private.write_tombstone('measurement', 'measured_on');
 create trigger tombstone after delete on public.progress_photos
   for each row execute function private.write_tombstone('progress_photo', 'id');
 
@@ -1323,8 +1323,9 @@ begin
   insert into public.profiles (id, username)
   values (new.id, 'user_' || substr(replace(new.id::text, '-', ''), 1, 20));
   insert into public.sync_state (user_id) values (new.id) on conflict do nothing;
-  insert into public.profile_private (user_id) values (new.id);
-  insert into public.user_settings (user_id) values (new.id);
+  -- Older than any edit, so what was chosen on the phone before signing up wins over these defaults.
+  insert into public.profile_private (user_id, edited_at) values (new.id, 'epoch');
+  insert into public.user_settings (user_id, edited_at) values (new.id, 'epoch');
   return new;
 end $$;
 create trigger create_account_rows after insert on auth.users
@@ -1508,6 +1509,221 @@ where r.user_id = (select auth.uid())
        and private.can_view_workout((select auth.uid()), r.workout_id));
 
 -- ---------------------------------------------------------------------------
+-- Sync: the only way clients write their own training data
+-- (architecture.md, "Offline and sync"). A kind is added here with its milestone.
+-- ---------------------------------------------------------------------------
+
+-- Where a kind lives. No row for a kind the server does not know.
+create function private.sync_target(p_kind text)
+returns table (table_name text, key_column text, unique_key text)
+language sql immutable set search_path = '' as $$
+  select t.table_name, t.key_column, t.unique_key from (values
+    ('settings', 'user_settings', null, 'user_id'),
+    ('profile_private', 'profile_private', null, 'user_id'),
+    ('exercise_pref', 'exercise_prefs', 'exercise_id', 'user_id, exercise_id'),
+    ('workout', 'workouts', 'id', 'id')
+  ) as t (kind, table_name, key_column, unique_key) where t.kind = p_kind
+$$;
+
+-- Columns that only the server decides about.
+create function private.sync_server_columns() returns text[]
+language sql immutable set search_path = '' as $$
+  select array['user_id', 'created_at', 'updated_at', 'edited_at', 'rev', 'hidden_at', 'published_at',
+    'trainer_workout_id', 'import_batch_id', 'import_fingerprint']
+$$;
+
+create function private.sync_document(p_user uuid, p_kind text, p_key text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  target record;
+  doc jsonb;
+begin
+  select * into strict target from private.sync_target(p_kind);
+  execute format('select to_jsonb(r) from public.%I r where r.user_id = $1', target.table_name)
+          || case when target.key_column is null then '' else format(' and r.%I = $2::uuid', target.key_column) end
+    into doc using p_user, p_key;
+  if doc is null then return null; end if;
+  doc := jsonb_build_object('kind', p_kind, 'key', p_key, 'rev', doc -> 'rev', 'edited_at', doc -> 'edited_at',
+                            'content', doc - private.sync_server_columns());
+  if p_kind = 'workout' then
+    doc := jsonb_set(doc, '{content,exercises}', coalesce((
+      select jsonb_agg(to_jsonb(e) - array['user_id', 'workout_id', 'position', 'created_at', 'updated_at'] || jsonb_build_object('sets', coalesce((
+        select jsonb_agg(to_jsonb(s) - array['user_id', 'workout_exercise_id', 'position', 'created_at', 'updated_at'] order by s.position)
+        from public.workout_sets s where s.workout_exercise_id = e.id), '[]')) order by e.position)
+      from public.workout_exercises e where e.workout_id = p_key::uuid), '[]'));
+  end if;
+  return doc;
+end $$;
+
+-- Writes one item as a whole and returns its new revision.
+create function private.sync_write(p_user uuid, p_kind text, p_key text, p_edited timestamptz, p_content jsonb) returns bigint
+language plpgsql security definer set search_path = '' as $$
+declare
+  target record;
+  names text;
+  updates text;
+  new_rev bigint;
+begin
+  select * into strict target from private.sync_target(p_kind);
+  p_content := p_content || jsonb_build_object('user_id', p_user, 'edited_at', p_edited);
+  if target.key_column is not null then
+    p_content := p_content || jsonb_build_object(target.key_column, p_key);
+  end if;
+  -- Columns this version of the app does not send keep their value.
+  select string_agg(quote_ident(a.attname), ', '), string_agg(format('%1$I = excluded.%1$I', a.attname), ', ')
+    into names, updates
+  from pg_catalog.pg_attribute a
+  where a.attrelid = format('public.%I', target.table_name)::regclass and a.attnum > 0 and not a.attisdropped
+    and p_content ? a.attname
+    and (a.attname in ('user_id', 'edited_at') or a.attname <> all (private.sync_server_columns()));
+  execute format('insert into public.%1$I as old (%2$s) select %2$s from jsonb_populate_record(null::public.%1$I, $1)
+                  on conflict (%3$s) do update set %4$s where old.user_id = excluded.user_id returning rev',
+                 target.table_name, names, target.unique_key, updates)
+    into new_rev using p_content;
+  if new_rev is null then
+    raise exception 'belongs to someone else' using errcode = 'insufficient_privilege';
+  end if;
+
+  if p_kind = 'workout' then
+    delete from public.workout_exercises where workout_id = p_key::uuid;
+    insert into public.workout_exercises (id, user_id, workout_id, exercise_id, exercise_name, exercise_type, equipment,
+      primary_muscle, secondary_muscles, bodyweight_factor, load_entry, position, superset_group, rest_seconds, notes)
+    select r.id, p_user, p_key::uuid, r.exercise_id, r.exercise_name, r.exercise_type, r.equipment,
+      r.primary_muscle, r.secondary_muscles, r.bodyweight_factor, r.load_entry, x.n - 1, r.superset_group, r.rest_seconds, r.notes
+    from jsonb_array_elements(p_content -> 'exercises') with ordinality x (doc, n)
+    cross join lateral jsonb_populate_record(null::public.workout_exercises, x.doc) r;
+    insert into public.workout_sets (id, user_id, workout_exercise_id, position, set_type, weight_kg, weight_entered,
+      weight_unit, reps, duration_s, distance_m, distance_entered, distance_unit, custom_metric, rpe, completed_at)
+    select r.id, p_user, (x.doc ->> 'id')::uuid, y.n - 1, r.set_type, r.weight_kg, r.weight_entered,
+      r.weight_unit, r.reps, r.duration_s, r.distance_m, r.distance_entered, r.distance_unit, r.custom_metric, r.rpe, r.completed_at
+    from jsonb_array_elements(p_content -> 'exercises') x (doc)
+    cross join lateral jsonb_array_elements(x.doc -> 'sets') with ordinality y (doc, n)
+    cross join lateral jsonb_populate_record(null::public.workout_sets, y.doc) r;
+  end if;
+  return new_rev;
+end $$;
+
+-- One change. The later edit wins as a whole; a workout that loses is kept in sync_conflicts.
+create function private.sync_apply(p_user uuid, p_device uuid, p_change jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_kind text := p_change ->> 'kind';
+  v_key text := p_change ->> 'key';
+  -- A phone with a wrong clock must not win for ever.
+  edited timestamptz := least((p_change ->> 'edited_at')::timestamptz, now() + interval '5 minutes');
+  target record;
+  current jsonb;
+  gone record;
+  server_rev bigint;
+  server_time timestamptz;
+begin
+  select * into target from private.sync_target(v_kind);
+  if not found or edited is null or v_key is null or (p_change ->> 'op') not in ('upsert', 'delete') then
+    raise exception 'unknown change' using errcode = 'invalid_parameter_value';
+  end if;
+  current := private.sync_document(p_user, v_kind, v_key);
+  select t.rev, t.deleted_at into gone from public.sync_tombstones t
+    where t.user_id = p_user and t.kind = v_kind and t.entity_key = v_key;
+  server_rev := coalesce((current ->> 'rev')::bigint, gone.rev, 0);
+  server_time := coalesce((current ->> 'edited_at')::timestamptz, gone.deleted_at);
+
+  if server_rev > coalesce((p_change ->> 'base_rev')::bigint, 0) then
+    if server_time > edited then
+      if v_kind = 'workout' and p_change ->> 'op' = 'upsert' then
+        insert into public.sync_conflicts (user_id, kind, entity_key, losing_version, losing_device_id)
+        values (p_user, v_kind, v_key, p_change -> 'content', p_device);
+      end if;
+      return jsonb_build_object('status', 'ok', 'rev', server_rev, 'kept', 'server', 'item', current);
+    elsif v_kind = 'workout' and current is not null then
+      insert into public.sync_conflicts (user_id, kind, entity_key, losing_version)
+      values (p_user, v_kind, v_key, current -> 'content');
+    end if;
+  end if;
+
+  if p_change ->> 'op' = 'upsert' then
+    delete from public.sync_tombstones t where t.user_id = p_user and t.kind = v_kind and t.entity_key = v_key;
+    return jsonb_build_object('status', 'ok', 'rev', private.sync_write(p_user, v_kind, v_key, edited, p_change -> 'content'));
+  end if;
+  if target.key_column is null then
+    raise exception 'cannot be deleted' using errcode = 'invalid_parameter_value';
+  end if;
+  if current is null then
+    return jsonb_build_object('status', 'ok', 'rev', server_rev);
+  end if;
+  execute format('delete from public.%I where user_id = $1 and %I = $2::uuid', target.table_name, target.key_column) using p_user, v_key;
+  -- The time of the decision, not of its arrival, is what a later edit is compared with.
+  update public.sync_tombstones t set deleted_at = edited
+    where t.user_id = p_user and t.kind = v_kind and t.entity_key = v_key returning t.rev into server_rev;
+  return jsonb_build_object('status', 'ok', 'rev', server_rev);
+end $$;
+
+-- Route 5. Changes are handled one by one: a refused one does not undo the others,
+-- and a repeated one gets its first answer again.
+create function public.sync_push(p_device uuid, p_changes jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  device uuid;
+  change jsonb;
+  v_mutation uuid;
+  answer jsonb;
+  answers jsonb := '[]';
+  broken text;
+begin
+  if me is null then raise exception 'sign in first' using errcode = 'insufficient_privilege'; end if;
+  if jsonb_typeof(p_changes) is distinct from 'array' or jsonb_array_length(p_changes) > 50 then
+    raise exception 'send a list of up to 50 changes' using errcode = 'invalid_parameter_value';
+  end if;
+  -- One device of a person at a time.
+  perform 1 from public.sync_state s where s.user_id = me for update;
+  select d.id into device from public.devices d where d.id = p_device and d.user_id = me;
+
+  for change in select value from jsonb_array_elements(p_changes) loop
+    v_mutation := (change ->> 'mutation_id')::uuid;
+    select m.result into answer from private.sync_mutations m where m.user_id = me and m.mutation_id = v_mutation;
+    if not found then
+      begin
+        set constraints all deferred;
+        answer := private.sync_apply(me, device, change);
+        set constraints all immediate;  -- otherwise one bad change would undo all of them at commit
+      exception when integrity_constraint_violation or data_exception or insufficient_privilege then
+        get stacked diagnostics broken = constraint_name;
+        answer := jsonb_build_object('status', 'refused', 'reason', coalesce(nullif(broken, ''), sqlstate));
+      end;
+      insert into private.sync_mutations (user_id, mutation_id, result) values (me, v_mutation, answer);
+    end if;
+    answers := answers || jsonb_build_array(answer || jsonb_build_object('mutation_id', v_mutation));
+  end loop;
+  return answers;
+end $$;
+
+-- Route 6. Everything after a revision, in order and in pages. "stable" makes it read one moment in time.
+create function public.sync_pull(p_since bigint default 0, p_limit integer default 100) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  answer jsonb;
+begin
+  if me is null then raise exception 'sign in first' using errcode = 'insufficient_privilege'; end if;
+  p_limit := least(greatest(coalesce(p_limit, 100), 1), 200);
+  with changed as (
+    select 'settings' as kind, 'me' as key, x.rev, false as gone from public.user_settings x where x.user_id = me and x.rev > p_since
+    union all select 'profile_private', 'me', x.rev, false from public.profile_private x where x.user_id = me and x.rev > p_since
+    union all select 'exercise_pref', x.exercise_id::text, x.rev, false from public.exercise_prefs x where x.user_id = me and x.rev > p_since
+    union all select 'workout', x.id::text, x.rev, false from public.workouts x where x.user_id = me and x.rev > p_since
+    union all select x.kind, x.entity_key, x.rev, true from public.sync_tombstones x where x.user_id = me and x.rev > p_since
+  ), page as (select * from changed order by rev limit p_limit)
+  select jsonb_build_object(
+    'items', coalesce(jsonb_agg(private.sync_document(me, p.kind, p.key) order by p.rev) filter (where not p.gone), '[]'),
+    'deleted', coalesce(jsonb_agg(jsonb_build_object('kind', p.kind, 'key', p.key, 'rev', p.rev) order by p.rev) filter (where p.gone), '[]'),
+    'more', (select count(*) from changed) > p_limit,
+    'next', case when (select count(*) from changed) > p_limit then max(p.rev)
+                 else greatest(p_since, (select s.rev from public.sync_state s where s.user_id = me)) end
+  ) into answer from page p;
+  return answer;
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- Row level security: on for every table, closed unless a policy opens it
 -- ---------------------------------------------------------------------------
 
@@ -1679,6 +1895,9 @@ create policy own_update on public.notifications for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy own_delete on public.notifications for delete to authenticated
   using (user_id = (select auth.uid()));
+
+-- They check who is calling and touch only that person's rows.
+grant execute on function public.sync_push(uuid, jsonb), public.sync_pull(bigint, integer) to authenticated;
 
 grant select on public.visible_profiles, public.visible_workouts, public.visible_workout_exercises,
   public.visible_workout_sets, public.visible_workout_media, public.visible_heart_rate,
