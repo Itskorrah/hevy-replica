@@ -1,0 +1,237 @@
+feature,area,priority,milestone
+"Sign up with email, password and username",account,must,M1
+Live validation on sign-up fields,account,should,M4
+Sign in with Google,account,must,M4
+Sign in with Apple,account,must,M4
+Log in with username or email,account,should,M4
+Password reset by email,account,must,M4
+Onboarding value slides,account,could,M4
+Onboarding survey,account,could,M4
+"Edit profile photo, name, bio and link",account,must,M4
+Set sex and birthday,account,should,M4
+"Change username, email and password",account,must,M4
+Delete account from inside the app,account,must,M4
+Three-tab navigation,shell,must,M0
+Light and dark theme,shell,must,M0
+Localised app in many languages,shell,should,M0
+Right-to-left layout,shell,could,M11
+Tablet layout,shell,could,M11
+Web app with the same account,shell,could,M11
+Start an empty workout,logging,must,M1
+Start a workout from a routine,logging,must,M3
+Resume an unfinished workout after closing the app,logging,must,M1
+Minimise the active workout and keep browsing,logging,must,M2
+Log a full workout offline and sync later,logging,must,M1
+Add one or many exercises during a workout,logging,must,M1
+Weight and reps set logging,logging,must,M1
+Reps-only set logging,logging,must,M2
+Weighted bodyweight set logging,logging,must,M2
+Assisted bodyweight set logging,logging,must,M2
+Duration set logging,logging,must,M2
+Weight and duration set logging,logging,should,M2
+Distance and duration set logging,logging,must,M2
+Short distance and weight set logging,logging,should,M2
+Steps and floors logging,logging,could,M11
+Previous values column,logging,must,M1
+Previous values from any workout or same routine,logging,should,M3
+"Prefill sets, weights and reps from last time",logging,must,M2
+Tick a set as done with clear feedback,logging,must,M1
+Add and remove sets,logging,must,M1
+"Warm-up, failure and drop set types",logging,must,M2
+RPE per set,logging,should,M2
+Reorder exercises by drag,logging,must,M2
+Replace an exercise,logging,must,M2
+Remove an exercise,logging,must,M2
+Supersets with colour groups,logging,must,M2
+Smart superset scrolling,logging,should,M2
+"Live duration, volume and set totals",logging,must,M2
+Live muscle diagram during a workout,logging,could,M5
+Pause and resume the workout timer,logging,should,M2
+Discard a workout with confirmation,logging,must,M2
+Custom numeric keypad,logging,must,M2
+Workout note per exercise,logging,must,M2
+Pinned note per exercise,logging,should,M2
+Clickable links in notes,logging,could,M2
+Keep the screen awake while training,logging,should,M2
+Live PR banner during a workout,logging,should,M5
+Live heart rate during a workout,logging,could,M10
+Contextual tips on first use,logging,could,M2
+150-set limit per workout,logging,could,M2
+Automatic rest timer per exercise,timers,must,M2
+Default rest timer,timers,must,M2
+Adjust or skip a running rest timer,timers,must,M2
+Rest alert in background and when locked,timers,must,M2
+Choice of timer sounds,timers,should,M2
+"Separate volume for timer, tick and PR",timers,should,M2
+Inline stopwatch for timed sets,timers,should,M2
+Manual countdown and stopwatch,timers,should,M2
+Finish and save a workout,finish,must,M1
+"Edit title, duration and start time on save",finish,must,M2
+Workout description,finish,should,M2
+Add photos and video to a workout,finish,should,M2
+Workout visibility per session,finish,must,M2
+Prompt to update or keep the routine,finish,must,M3
+Toggle to update routine values,finish,must,M3
+Post-save celebration with workout count,finish,should,M2
+Post-save share cards,finish,should,M9
+View a past workout,history,must,M1
+Edit a past workout,history,must,M2
+Delete a past workout,history,must,M2
+Log a workout for a past date,history,must,M2
+Copy a past workout into a new session,history,should,M2
+Save a past workout as a routine,history,must,M3
+PR medals in workout detail,history,must,M5
+Muscle split in workout detail,history,should,M5
+Workout history list on profile,history,must,M1
+Create a routine,routines,must,M3
+Edit a routine,routines,must,M3
+Duplicate a routine,routines,should,M3
+Delete a routine,routines,must,M3
+Target weight and reps in routines,routines,must,M3
+Rep ranges,routines,must,M3
+Routine notes per exercise,routines,should,M3
+Rest timer stored in the routine,routines,must,M3
+Supersets in routines,routines,must,M3
+Set types in routines,routines,should,M3
+Routine folders,routines,must,M3
+Reorder routines and move between folders,routines,must,M3
+Start a routine from its detail page,routines,must,M3
+Routine progress graph,routines,could,M5
+Four-routine free limit,routines,should,M7
+Program library with filters,library,should,M8
+Ready-made routines by category,library,should,M8
+Save a program as a folder of routines,library,should,M8
+Built-in exercise library of 400 or more,exercises,must,M3
+Search exercises by name,exercises,must,M1
+Filter by equipment and muscle,exercises,must,M3
+Recent exercises first,exercises,should,M3
+Create custom exercises,exercises,must,M3
+Photo or video on custom exercises,exercises,could,M3
+Edit custom exercises,exercises,must,M3
+Delete custom exercises,exercises,must,M3
+Duplicate an exercise,exercises,could,M3
+Seven custom exercise free limit,exercises,should,M7
+Exercise demonstration media,exercises,must,M3
+Written exercise instructions,exercises,should,M3
+Exercise history tab,progress,must,M1
+Exercise progress graphs with metric choice,progress,must,M5
+"Graph periods of 3 months, year and all time",progress,should,M5
+Estimated one-rep max,progress,must,M1
+Personal records per exercise type,progress,must,M5
+Set records table,progress,should,M5
+Strength level rating,progress,could,M11
+Last-7-days body map,progress,should,M5
+Sets per muscle group graph,progress,should,M5
+Muscle distribution radar with comparison,progress,should,M5
+Weekly muscle map,progress,should,M5
+Main exercises list,progress,could,M5
+Monthly report,progress,should,M5
+Year in review,progress,could,M11
+"Activity chart by hours, volume and reps",progress,should,M5
+Count warm-ups in statistics toggle,progress,should,M5
+Weekly streak,progress,must,M5
+Workout calendar,progress,must,M5
+Multi-month and year calendar views,progress,could,M5
+Rest day counter,progress,should,M5
+First day of week setting,progress,should,M5
+Log body weight,body,must,M5
+Log body fat and circumferences,body,should,M5
+Measurement graphs and history,body,must,M5
+Private progress photos,body,should,M5
+Camera overlay of the last photo,body,could,M5
+Compare progress photos,body,should,M5
+Plate calculator,tools,should,M2
+Custom plates and bars,tools,should,M2
+Warm-up set calculator,tools,should,M2
+Editable warm-up formula and rounding,tools,could,M2
+Public user profile,social,should,M9
+Private profile with follow requests,social,should,M9
+Follow and unfollow,social,should,M9
+Following feed,social,should,M9
+Discover feed,social,could,M9
+Like a workout,social,should,M9
+Double-tap to like,social,could,M9
+Comment on a workout,social,should,M9
+Reply to and like comments,social,could,M9
+Mention users,social,could,M9
+Delete comments on own workouts,social,should,M9
+Search for users,social,should,M9
+Suggested athletes,social,could,M9
+Find friends from contacts,social,could,M11
+Invite friends by link,social,should,M9
+Compare with another user,social,could,M9
+Exercise leaderboard among friends,social,could,M9
+Alert when a followed user trains,social,could,M9
+Block a user,social,must,M9
+Report a user or content,social,must,M9
+Blocked users list,social,should,M9
+Default workout visibility,social,must,M9
+In-app notification centre,social,should,M9
+Push notifications with per-type switches,social,should,M9
+Share a workout by link,sharing,should,M9
+Share a routine or folder by link,sharing,should,M9
+Share a profile by link,sharing,could,M9
+Public web page for shared items,sharing,should,M9
+Share cards for image apps,sharing,should,M9
+Copy a workout as text,sharing,could,M9
+Tag a gym,gyms,could,M11
+Gym profile with own stats,gyms,could,M11
+Gym leaderboards and feed,gyms,could,M11
+Trainer onboarding questions,trainer,should,M8
+Generated training program,trainer,should,M8
+Trainer suggested weights and reps,trainer,should,M8
+Automatic progression up and down,trainer,should,M8
+Plateau indicator,trainer,could,M8
+Swap a Trainer exercise for today or for good,trainer,should,M8
+Exclude exercises from Trainer,trainer,should,M8
+Reorder and skip Trainer workouts,trainer,should,M8
+Trainer equipment presets and exact weights,trainer,should,M8
+Injury-aware exercise choice,trainer,could,M8
+Deload weeks,trainer,could,M8
+Exercise variety and rest length settings,trainer,could,M8
+Trainer progress report,trainer,should,M8
+Free and Pro plans,billing,should,M7
+"Paywall with monthly, yearly and lifetime",billing,should,M7
+App Store and Google Play purchases,billing,should,M7
+Restore and manage subscription,billing,should,M7
+Data stays readable after Pro ends,billing,should,M7
+Weight units with per-exercise override,settings,must,M4
+Distance and body units,settings,must,M4
+Settings home,settings,must,M4
+Help and contact,settings,must,M4
+Export workouts to CSV,data,must,M4
+Export measurements to CSV,data,should,M4
+Import a CSV from another tracker,data,must,M4
+Apple Health sync,integrations,should,M10
+Health Connect sync,integrations,should,M10
+Strava upload,integrations,could,M11
+Bluetooth heart rate monitors,integrations,could,M10
+Calories per workout,integrations,could,M10
+Heart rate and calorie privacy switch,integrations,could,M10
+Public developer API and webhooks,integrations,could,M11
+AI assistant connector,integrations,could,M11
+Live Activity on iPhone lock screen,devices,should,M6
+Ongoing workout notification on Android,devices,should,M6
+Widget for quick workout start,devices,could,M6
+Widget for a routine or folder,devices,could,M6
+Widget for routine of the day,devices,could,M6
+Widget for streak and rest days,devices,could,M6
+Widget for calendar,devices,could,M6
+Widget for weekly totals and charts,devices,could,M6
+Apple Watch workout logging,devices,should,M10
+Apple Watch live sync with phone,devices,could,M10
+Apple Watch complications,devices,could,M10
+Wear OS workout logging,devices,could,M11
+Wear OS tile,devices,could,M11
+Coach tab with assigned programs,coach,could,M11
+Chat with a coach,coach,could,M11
+Original exercise animations and videos,content,must,-
+Original exercise instructions and library text,content,should,-
+Original programs and routine texts,content,should,-
+Existing user network and social graph,content,should,-
+Population data behind strength percentiles,content,could,-
+"Name, logo, sounds and brand assets",content,must,-
+Import or sync through the Hevy API,content,could,-
+Trainer-side coaching platform,coach,could,-
+Wellhub membership access,billing,could,-
+Native Garmin watch app,devices,could,-

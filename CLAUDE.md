@@ -85,12 +85,15 @@ This does not cover spending money, creating accounts with outside services, acc
 - Every database table has access rules, and each rule has a test. Block and report must exist before any social feature ships.
 - Support screen readers, large text, 44-point touch targets and reduced motion from the start.
 - Keep user-facing text in translation files from the first screen.
+- Follow `replica/architecture.md`. Change a decision there and in `PROJECT_STATUS.md` before changing the code.
+- After any change to `replica/schema.sql`, `sh replica/schema-test/run.sh` must pass. Add a check for every new access rule.
 - Lint, type-check and tests must pass before each commit. Make one commit per screen or feature.
 - Update the `clone` column in `replica/features.csv` in the same commit as the feature.
 
 ### Tracking files
 
 - `replica/features.csv`: `clone` is `yes`, `partial`, `no` or `skip`. `skip` needs a reason in notes. Mark `yes` only when it works end to end, all states included.
+- `replica/build-plan.csv` gives each feature its milestone (M0 to M11).
 - Screen and flow IDs (S01, F01) are permanent. Add new ones at the end; never renumber.
 - Score parity with: `python3 ~/.claude/skills/replica-diff/parity.py replica/features.csv` (on Windows, `py` instead of `python3`)
 

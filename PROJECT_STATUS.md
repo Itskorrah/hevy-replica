@@ -1,14 +1,14 @@
 # Project status
 
-Last updated: 2026-12-28, end of Stage 1.
+Last updated: 2026-12-28, end of Stage 2.
 
 ## Stages
 
 | # | stage | status | output |
 | --- | --- | --- | --- |
 | 1 | Recon | **complete** 2026-12-28 | `replica/recon.md`, `features.csv`, `behaviour-rules.md`, `screens/README.md` |
-| 2 | Architect | **next** | |
-| 3 | Design | not started | |
+| 2 | Architect | **complete** 2026-12-28 | `replica/architecture.md`, `schema.sql`, `schema-test/`, `build-plan.csv` |
+| 3 | Design | **next** | |
 | 4 | Build | not started | |
 | 5 | Backend | not started | |
 | 6 | Test | not started | |
@@ -18,7 +18,7 @@ Last updated: 2026-12-28, end of Stage 1.
 | 10 | Launch | not started | |
 | 11 | Deploy | not started | |
 
-**Parity score:** 0 of 100. No code exists.
+**Parity score:** 0 of 100. No app code exists.
 
 ## Stage 1 results
 
@@ -27,6 +27,14 @@ Last updated: 2026-12-28, end of Stage 1.
 - 84 public sources listed with URLs
 - Exact rules for volume, one-rep max, records, muscle sets, streaks and Trainer progression
 - Size: XL, split into six slices in `replica/recon.md`
+
+## Stage 2 results
+
+- Stack: Expo app with Swift and Kotlin system surfaces, SQLite on the phone, Supabase on the server
+- 49 public tables, 8 server-only tables, 7 filtered views, 34 routes, 12 milestones (M0 to M11)
+- All 39 flows, 59 screens and 226 counted features have a place; `build-plan.csv` lists each one
+- `schema.sql` runs on PostgreSQL 17.12. 73 checks and a test with two writers at once pass: `sh replica/schema-test/run.sh`
+- Not tested: a real Supabase project. The tests use stand-ins for its `auth` and `storage` parts
 
 ## Decisions
 
@@ -40,18 +48,46 @@ Last updated: 2026-12-28, end of Stage 1.
 | D6 | 2026-12-28 | Commit with GitHub's no-reply address | the repo is public |
 | D7 | 2026-12-28 | Do not use `free-exercise-db` images | their origin is unknown |
 | D8 | 2026-12-28 | Continue development on the owner's Mac instead of Windows | the owner's choice; allows local iPhone, widget and watch builds |
+| D9 | 2026-12-28 | Expo with native Swift and Kotlin parts, not two native apps | one calculation library for phone and server matters more than the last bit of speed; M1 measures the logger and allows a native set table |
+| D10 | 2026-12-28 | Local first: the phone's database serves every screen about your own training | a gym has poor signal; saving never waits |
+| D11 | 2026-12-28 | Our own small sync instead of PowerSync | every item has one owner, so it stays simple; saves a vendor and 49 USD a month. Cost: critical code we must test hard |
+| D12 | 2026-12-28 | Whole workouts and routines sync as one item; the later edit wins and the other version is kept 30 days | nobody loses a session, and half a workout can never arrive |
+| D13 | 2026-12-28 | Lock screen, widgets and watches send commands; only the phone app changes the session | one place decides, repeats are harmless |
+| D14 | 2026-12-28 | Write the Live Activity in Swift, not with `expo-widgets` | its buttons reach the app only while the app is running |
+| D15 | 2026-12-28 | Logging works before sign-up, with no anonymous server users | lower barrier, less data; Apple asks for it too |
+| D16 | 2026-12-28 | Base tables are closed to others; they read filtered views | body weight, notes and settings cannot leak by mistake |
+| D17 | 2026-12-28 | Social off at first, then private by default | safer than the original, which starts public |
+| D18 | 2026-12-28 | Others see volume without body weight | on a pull-up, volume would reveal what someone weighs |
+| D19 | 2026-12-28 | One-rep max: Brzycki up to 10 reps, Epley above | published formulas, within half a point of the original's table |
+| D20 | 2026-12-28 | Store the body weight used with each workout, and the typed number and unit beside the metric value | the past never changes, and 100 lb stays 100 |
+| D21 | 2026-12-28 | Store billing only, through RevenueCat; one server table decides access | required by the stores, one integration for both. Cost: a vendor that takes 1% above 2,500 USD a month |
+| D22 | 2026-12-28 | Free limits stop new items on the phone; the server never refuses or deletes data over a limit | a limit must not cost anyone their training |
+| D23 | 2026-12-28 | Write our own 420 exercises, texts and drawings; use neither `free-exercise-db` nor `wger` text | clear ownership. Cost: weeks of content work |
+| D24 | 2026-12-28 | Trainer runs on the phone with fixed rules and stays switched off until an expert has reviewed it | free, offline, repeatable, safe |
+| D25 | 2026-12-28 | Minimum age 16 | avoids most children's data rules; confirm with a lawyer |
+| D26 | 2026-12-28 | Strava tokens stay on the phone | Apple forbids storing social network tokens elsewhere |
+
+### Where we differ from the original on purpose
+
+Zero reps can be logged on a failed set. Progress photos allow front, side and back per day. Photos stay on the phone unless backup is on. A saved program does not count against the routine limit. Deleting a folder keeps its routines. Profiles start private.
 
 ## Blockers
 
-None for Stage 2.
+None for Stage 3.
 
 ## Risks and items for later
 
 | item | matters from | who |
 | --- | --- | --- |
-| Keep the working copy out of iCloud Drive and OneDrive. Syncing `node_modules` is slow and can lock files. | Stage 2 | Claude |
-| The Mac's tools and versions are unknown. Follow "Set up the Mac" in `HANDOVER.md`. Xcode is a very large download. | Stages 2, 4 | Claude; owner for Xcode |
-| TestFlight and the App Store need a paid Apple Developer account. Simulator builds on the Mac do not. | before testing with others | owner |
+| The working copy is `~/dev/hevy-replica`. Keep it out of iCloud Drive and OneDrive. | always | Claude |
+| This Mac has 8 GB of memory. Never run the iPhone simulator and an Android emulator together. A real Android phone would help a lot. | Stage 4 | both |
+| Java, the Android SDK and the watchOS simulator are missing. | Stage 4 | Claude |
+| macOS 26.6 and Xcode 27 will probably be required for the App Store around April 2027. | before that date | owner |
+| Supabase, Expo, RevenueCat, Resend, Cloudflare and Sentry each need an account and accepted terms. | Stages 4 and 5 | owner approves each |
+| Apple Developer Program, 99 USD a year: needed for TestFlight, and probably for Apple sign-in and push. | milestone M4 | owner |
+| Google Play: about 25 USD once, and 12 testers for 14 days before a new personal account may publish. | well before release | owner |
+| Someone must read reports every day once social features are live. | milestone M9 | owner |
+| Short videos for the 100 most used exercises cost money or the owner's time. | milestone M3 or later | owner |
 | Exercise media and text for several hundred exercises must be original or licensed. | Stages 2 to 4 | both |
 | Trainer and injury rules need review by a qualified person. | before Trainer ships | owner |
 | The public repository name contains a trademark. Consider renaming it or making it private. | any time, at latest Stage 9 | owner |
@@ -60,5 +96,5 @@ None for Stage 2.
 
 ## Next steps
 
-1. Owner installs the 11 replica skills on the Mac, opens a new chat there and pastes the prompt from `HANDOVER.md`, section 12.
-2. Stage 2 resolves the questions listed there.
+1. Owner opens a new chat and pastes the prompt from `HANDOVER.md`, section 11.
+2. Stage 3 creates the design tokens, component specifications and first shared components.
