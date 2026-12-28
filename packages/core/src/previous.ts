@@ -28,3 +28,8 @@ export function matchPrevious<T extends { type: SetType }>(current: { type: SetT
     return previous.filter((p) => setClass(p.type) === kind)[n] ?? null;
   });
 }
+
+/** A new exercise starts with the sets, weights and reps of last time, or with one empty set. RPE is judged anew. */
+export function prefill(previous: LoggedSet[], id: () => string): (Partial<LoggedSet> & { id: string })[] {
+  return previous.length ? previous.map((p) => ({ ...p, id: id(), rpe: null })) : [{ id: id() }];
+}

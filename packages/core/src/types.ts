@@ -106,8 +106,17 @@ export interface Session {
   pausedAt: number | null;
   pausedMs: number;
   rest: Rest | null;
+  /** Set while the save screen is open, so the app comes back there after being closed. */
+  finishing: Finishing | null;
   updatedAt: number;
   exercises: SessionExercise[];
+}
+
+export interface Finishing {
+  /** When Finish was tapped. The time stops here. */
+  at: number;
+  /** A length typed by hand. Null means the time that was measured. */
+  durationS: number | null;
 }
 
 export type BarKind = 'standard' | 'ez' | 'short' | 'trap';

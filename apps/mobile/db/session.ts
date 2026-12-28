@@ -3,7 +3,11 @@ import { eq } from 'drizzle-orm';
 import type { Store } from './client';
 import { session, sessionCommands } from './schema';
 
-export const loadSession = (store: Store): Session | null => store.db.select().from(session).where(eq(session.id, 'current')).get()?.document ?? null;
+export function loadSession(store: Store): Session | null {
+  const document = store.db.select().from(session).where(eq(session.id, 'current')).get()?.document;
+  // A workout started by an older version of the app lacks what was added since.
+  return document ? { ...document, finishing: document.finishing ?? null } : null;
+}
 
 /** One statement, so the workout is always either the old state or the new one, never a half. */
 export function saveSession(store: Store, document: Session): void {

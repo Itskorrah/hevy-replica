@@ -32,7 +32,7 @@ describe('built-in exercises', () => {
 });
 
 describe('the workout in progress', () => {
-  const session: Session = { id: 's', title: 'Push day', note: '', routineId: null, startedAt: 1, timeZone: 'Europe/Vilnius', pausedAt: null, pausedMs: 0, rest: null, updatedAt: 1, exercises: [] };
+  const session: Session = { id: 's', title: 'Push day', note: '', routineId: null, startedAt: 1, timeZone: 'Europe/Vilnius', pausedAt: null, pausedMs: 0, rest: null, finishing: null, updatedAt: 1, exercises: [] };
   it('comes back exactly as saved', () => {
     const store = testStore();
     expect(loadSession(store)).toBeNull();

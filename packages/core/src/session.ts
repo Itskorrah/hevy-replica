@@ -1,8 +1,9 @@
 import { followLater, type FollowField } from './follow.ts';
 import type { ExerciseSnapshot, LoggedSet, Session, SessionExercise, SessionSet, SetType, SetValues, Workout } from './types.ts';
+import { canLog } from './check.ts';
 import { workoutTotals, type Totals, type TotalsOptions } from './volume.ts';
 
-type NewSet = { id: string; type?: SetType; /** Has its own target from a routine. */ target?: boolean } & Partial<SetValues>;
+export type NewSet = { id: string; type?: SetType; /** Has its own target from a routine. */ target?: boolean } & Partial<SetValues>;
 
 /**
  * Everything that can happen to a workout in progress. The phone, the lock screen and a watch all send these. New
@@ -14,16 +15,23 @@ export type Command = { at: number } & (
   | { type: 'move_exercise'; id: string; to: number }
   | { type: 'edit_exercise'; id: string; values: Partial<Pick<SessionExercise, 'note' | 'restSeconds' | 'supersetGroup' | 'loadEntry'>> }
   | { type: 'add_set'; exerciseId: string; setId: string }
-  | { type: 'edit_set'; setId: string; values: Partial<SetValues>; follow: boolean }
+  /** `from` is what the set held when typing began, because half-typed numbers are stored on the way. */
+  | { type: 'edit_set'; setId: string; values: Partial<SetValues>; follow: boolean; from?: Partial<SetValues> }
   | { type: 'set_type'; setId: string; to: SetType }
   | { type: 'delete_set'; setId: string }
   | { type: 'complete_set'; setId: string }
   | { type: 'uncomplete_set'; setId: string }
+  /** Ticks every open set that has its values. Starts no rest. */
+  | { type: 'complete_open' }
   | { type: 'adjust_rest'; seconds: number }
   | { type: 'skip_rest' }
   | { type: 'pause' }
   | { type: 'resume' }
-  | { type: 'edit_workout'; values: Partial<Pick<Session, 'title' | 'note'>> }
+  | { type: 'edit_workout'; values: Partial<Pick<Session, 'title' | 'note' | 'startedAt'>> }
+  | { type: 'finish' }
+  | { type: 'edit_length'; durationS: number }
+  /** Back from the save screen to the workout. */
+  | { type: 'reopen' }
 );
 
 const NOTHING: SetValues = { weight: null, reps: null, durationS: null, distance: null, customMetric: null, rpe: null };
@@ -33,7 +41,7 @@ const openSet = ({ id, type = 'normal', target = false, ...values }: NewSet): Se
 
 export const startSession = (o: { id: string; title: string; at: number; timeZone: string; routineId?: string | null }): Session => ({
   id: o.id, title: o.title, note: '', routineId: o.routineId ?? null, startedAt: o.at, timeZone: o.timeZone,
-  pausedAt: null, pausedMs: 0, rest: null, updatedAt: o.at, exercises: [],
+  pausedAt: null, pausedMs: 0, rest: null, finishing: null, updatedAt: o.at, exercises: [],
 });
 
 const holderOf = (s: Session, setId: string): SessionExercise | undefined => s.exercises.find((e) => e.sets.some((x) => x.id === setId));
@@ -86,7 +94,7 @@ function change(s: Session, c: Command): Session {
       const before = holder?.sets.find((x) => x.id === c.setId);
       if (!holder || !before) return s;
       const edited = holder.sets.map((x) => (x === before ? { ...x, ...c.values } : x));
-      const sets = c.follow ? FOLLOWS.filter((f) => f in c.values).reduce((all, field) => followLater(all, c.setId, field, before[field]), edited) : edited;
+      const sets = c.follow ? FOLLOWS.filter((f) => f in c.values).reduce((all, field) => followLater(all, c.setId, field, (c.from ?? before)[field] ?? null), edited) : edited;
       return withExercise(s, holder.id, (e) => ({ ...e, sets }));
     }
     case 'set_type': {
@@ -111,6 +119,11 @@ function change(s: Session, c: Command): Session {
       if (!holder?.sets.some((x) => x.id === c.setId && x.done)) return s;
       return withoutRestOf(withSet(s, holder, c.setId, (x) => ({ ...x, done: false, completedAt: null })), [{ id: c.setId }]);
     }
+    case 'complete_open': {
+      const ready = (e: SessionExercise) => e.sets.some((x) => !x.done && canLog(x, e.type));
+      if (!s.exercises.some(ready)) return s;
+      return { ...s, exercises: s.exercises.map((e) => (ready(e) ? { ...e, sets: e.sets.map((x) => (!x.done && canLog(x, e.type) ? { ...x, done: true, completedAt: c.at } : x)) } : e)) };
+    }
     case 'adjust_rest': {
       if (!s.rest) return s;
       const endsAt = s.rest.endsAt + c.seconds * 1000;
@@ -122,22 +135,39 @@ function change(s: Session, c: Command): Session {
       return s.pausedAt === null ? { ...s, pausedAt: c.at } : s;
     case 'resume':
       return s.pausedAt === null ? s : { ...s, pausedAt: null, pausedMs: s.pausedMs + Math.max(0, c.at - s.pausedAt) };
-    case 'edit_workout':
-      return { ...s, ...c.values };
+    case 'edit_workout': {
+      // Moving the start moves the whole workout, so its length stays the same.
+      const moved = c.values.startedAt === undefined ? 0 : c.values.startedAt - s.startedAt;
+      return { ...s, ...c.values, ...(moved && s.finishing && { finishing: { ...s.finishing, at: s.finishing.at + moved } }) };
+    }
+    case 'finish':
+      return s.finishing ? s : { ...s, rest: null, finishing: { at: c.at, durationS: null } };
+    case 'edit_length':
+      return s.finishing ? { ...s, finishing: { ...s.finishing, durationS: c.durationS } } : s;
+    case 'reopen': {
+      if (!s.finishing) return s;
+      return { ...s, finishing: null };
+    }
   }
 }
 
 /** Active time without pauses. */
 export const elapsedMs = (s: Session, now: number): number => Math.max(0, (s.pausedAt ?? now) - s.startedAt - s.pausedMs);
 
+/** Seconds for the save screen: the length typed by hand, or what was measured until Finish. */
+export const lengthS = (s: Session, now: number): number => s.finishing?.durationS ?? Math.round(elapsedMs(s, s.finishing?.at ?? now) / 1000);
+
 const logged = ({ done: _done, completedAt: _completedAt, target: _target, ...set }: SessionSet): LoggedSet => set;
 const lifted = (s: Session) => s.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => x.done).map(logged) }));
 
 /** What the session becomes on Save. Sets that were not ticked are left out, and so are exercises without any. */
-export function toWorkout(s: Session, o: { endedAt: number; localDate: string; bodyWeightKg: number | null; durationS?: number }): Workout {
+export function toWorkout(s: Session, o: { now: number; title: string; localDate: string; bodyWeightKg: number | null }): Workout {
+  const durationS = lengthS(s, o.now);
+  // A length typed by hand moves the end. Otherwise pauses are part of the span, but not of the length.
+  const endedAt = s.finishing && s.finishing.durationS === null ? s.finishing.at : s.finishing ? s.startedAt + durationS * 1000 : o.now;
   return {
-    id: s.id, title: s.title, description: s.note, routineId: s.routineId, startedAt: s.startedAt, endedAt: o.endedAt,
-    timeZone: s.timeZone, localDate: o.localDate, durationS: o.durationS ?? Math.round(elapsedMs(s, o.endedAt) / 1000),
+    id: s.id, title: o.title, description: s.note.trim(), routineId: s.routineId, startedAt: s.startedAt, endedAt: Math.max(endedAt, s.startedAt),
+    timeZone: s.timeZone, localDate: o.localDate, durationS,
     bodyWeightKg: o.bodyWeightKg, exercises: lifted(s).filter((e) => e.sets.length > 0),
   };
 }

@@ -42,6 +42,11 @@ describe('session commands', () => {
     expect(apply(s, edit(true)).exercises[0]!.sets.map((x) => x.weight?.kg)).toEqual([80, 85, 85]);
     expect(apply(s, edit(false)).exercises[0]!.sets.map((x) => x.weight?.kg)).toEqual([80, 85, 80]);
   });
+  it('lets later sets follow from the value before typing, although half the number was already stored', () => {
+    const half: Command = { type: 'edit_set', at: T0, setId: 'a1', values: { weight: kg(8) }, follow: false };
+    const s = run(empty(), add('a'), half, { type: 'edit_set', at: T0, setId: 'a1', values: { weight: kg(85) }, follow: true, from: { weight: kg(80) } });
+    expect(s.exercises[0]!.sets.map((x) => x.weight?.kg)).toEqual([85, 85, 85]);
+  });
   it('never lets RPE follow', () => {
     const s = run(empty(), add('a'), { type: 'edit_set', at: T0, setId: 'a1', values: { rpe: 8 }, follow: true });
     expect(s.exercises[0]!.sets.map((x) => x.rpe)).toEqual([8, null, null]);
@@ -140,15 +145,38 @@ describe('time', () => {
 });
 
 describe('finishing', () => {
-  const end = { endedAt: T0 + 600_000, localDate: '2026-12-29', bodyWeightKg: 80 };
+  const end = { now: T0 + 600_000, title: 'Push', localDate: '2026-12-29', bodyWeightKg: 80 };
+  const lifted = () => run(empty(), add('a'), add('b'), tick('a1'), tick('a3'));
   it('keeps only ticked sets and exercises that have some', () => {
-    const w = toWorkout(run(empty(), add('a'), add('b'), tick('a1'), tick('a3')), end);
+    const w = toWorkout(lifted(), end);
     expect(w.exercises.map((e) => [e.id, e.sets.map((x) => x.id)])).toEqual([['a', ['a1', 'a3']]]);
     expect(w.exercises[0]!.sets[0]).not.toHaveProperty('done');
     expect(w).toMatchObject({ id: 'w', title: 'Push', durationS: 600, endedAt: T0 + 600_000, localDate: '2026-12-29', bodyWeightKg: 80 });
   });
-  it('takes a corrected length', () => {
-    expect(toWorkout(run(empty(), add('a'), tick('a1')), { ...end, durationS: 3000 }).durationS).toBe(3000);
+  it('stops the time at Finish, not at Save', () => {
+    const s = run(lifted(), { type: 'finish', at: T0 + 300_000 });
+    expect(s.rest).toBeNull();
+    expect(toWorkout(s, end)).toMatchObject({ durationS: 300, endedAt: T0 + 300_000 });
+  });
+  it('goes back to the running workout with everything in place', () => {
+    const s = run(lifted(), { type: 'finish', at: T0 + 300_000 }, { type: 'reopen', at: T0 + 310_000 });
+    expect(s.finishing).toBeNull();
+    expect(s.exercises[1]!.sets).toHaveLength(3);
+    expect(toWorkout(s, end).durationS).toBe(600);
+  });
+  it('takes a length and a start typed by hand', () => {
+    const s = run(lifted(), { type: 'finish', at: T0 + 300_000 }, { type: 'edit_length', at: T0, durationS: 3000 }, { type: 'edit_workout', at: T0, values: { startedAt: T0 - 500_000 } });
+    expect(toWorkout(s, end)).toMatchObject({ startedAt: T0 - 500_000, durationS: 3000, endedAt: T0 + 2_500_000 });
+  });
+  it('keeps the measured length when only the start moves', () => {
+    const s = run(lifted(), { type: 'finish', at: T0 + 300_000 }, { type: 'edit_workout', at: T0, values: { startedAt: T0 - 500_000 } });
+    expect(toWorkout(s, end)).toMatchObject({ durationS: 300, endedAt: T0 - 200_000 });
+  });
+  it('logs every open set that has its values, without a rest', () => {
+    const s = run(empty(), add('a', { sets: [{ id: 'a1', weight: kg(80), reps: 8 }, { id: 'a2' }] }), { type: 'complete_open', at: T0 + 9 });
+    expect(s.exercises[0]!.sets.map((x) => x.done)).toEqual([true, false]);
+    expect(s.rest).toBeNull();
+    expect(apply(s, { type: 'complete_open', at: T0 + 10 })).toBe(s);
   });
   it('counts what is logged for the figures on top, warm-ups left out', () => {
     const s = run(empty(), add('a'), { type: 'set_type', at: T0, setId: 'a1', to: 'warmup' }, tick('a1'), tick('a2'));

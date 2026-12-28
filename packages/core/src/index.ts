@@ -8,3 +8,4 @@ export * from './calendar.ts';
 export * from './previous.ts';
 export * from './follow.ts';
 export * from './session.ts';
+export * from './check.ts';
