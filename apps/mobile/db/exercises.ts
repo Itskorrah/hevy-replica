@@ -18,7 +18,7 @@ const fromRow = (r: Row): Exercise => ({
   primaryMuscle: r.primaryMuscle, secondaryMuscles: r.secondaryMuscles, bodyweightFactor: r.bodyweightFactor,
   loadEntry: r.loadEntry, barKind: r.barKind, metric: r.customMetricName as Exercise['metric'], archivedAt: r.archivedAt,
   // Without a slug and never edited it is only known from a workout: an exercise this version of the app does not have.
-  ...(r.slug === null && r.editedAt > 0 && { own: true }),
+  ...(r.slug === null && r.editedAt > 0 && { own: true, ...(r.copiedFrom && { copiedFrom: r.copiedFrom }) }),
 });
 
 /** Writes the built-in library once per content version. Own exercises have other ids and are never touched. */

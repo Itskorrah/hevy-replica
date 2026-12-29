@@ -1,16 +1,17 @@
 import { lengthS, localDateIn, MAX_LENGTH_S, sessionTotals, type Media, type Session } from '@log/core';
 import { Banner, Button, ListGroup, ListRow, MediaTiles, Sheet, size, space, TextField, WorkoutFigures } from '@log/design';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { settings } from '../../lib/boot';
 import { today } from '../../lib/data';
 import { t } from '../../lib/i18n';
 import { useResource } from '../../lib/live';
-import { MAX_MEDIA, pickMedia, type Source } from '../../lib/media';
+import { MAX_MEDIA } from '../../lib/media';
 import { notify } from '../../lib/notice';
 import { useFormat } from '../../lib/use';
 import { MediaViewer, useMedia } from '../shared/MediaViewer';
 import { TimePad } from '../shared/TimePad';
+import { useMediaPicker } from '../shared/useMediaPicker';
 import { useWhen } from '../shared/useWhen';
 import { useDesk } from './desk';
 
@@ -59,38 +60,17 @@ function Pictures({ media }: { media: Media[] }) {
   const { live } = useDesk();
   const items = useMedia(media);
   const [open, setOpen] = useState<string | null>(null);
-  const [choosing, setChoosing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [refused, setRefused] = useState<'camera' | 'tooLong' | 'tooBig' | 'unreadable' | null>(null);
   const room = MAX_MEDIA - media.length;
-  const hasVideo = media.some((m) => m.kind === 'video');
   const change = (next: Media[]) => live.send({ type: 'edit_workout', values: { media: next } });
-  const pick = async (source: Source) => {
-    setChoosing(false);
-    setRefused(null);
-    setBusy(true);
-    const picked = await pickMedia(source, room).catch(() => ({ refused: 'unreadable' as const }));
-    setBusy(false);
-    if (picked && 'refused' in picked) setRefused(picked.refused);
+  const picker = useMediaPicker({
+    room, hasVideo: media.some((m) => m.kind === 'video'),
     // Asked again, because picking takes its time.
-    else if (picked) change([...(live.get().session?.media ?? []), ...picked.media].slice(0, MAX_MEDIA));
-  };
+    onPicked: (more) => void change([...(live.get().session?.media ?? []), ...more].slice(0, MAX_MEDIA)),
+  });
   return (
     <View style={{ gap: space[2] }}>
-      <MediaTiles items={items} busy={busy} addLabel={t('media.add')} full={room === 0 ? t('media.full') : undefined} onAdd={() => setChoosing(true)} onOpen={setOpen} onRemove={(id) => { if (change(media.filter((m) => m.id !== id))) notify(t('media.removed'), () => void change(media)); }} />
-      {refused && (
-        <View style={{ paddingHorizontal: space[2] }}>
-          <Banner kind="warning" title={t(`media.refused.${refused}`)} onDismiss={() => setRefused(null)} action={refused === 'camera' ? { label: t('settings.open'), onPress: () => void Linking.openSettings() } : undefined} />
-        </View>
-      )}
-      {choosing && (
-        <Sheet open title={t('media.add')} onClose={() => setChoosing(false)}>
-          <ListRow title={t('media.takePhoto')} icon="camera" acts onPress={() => void pick('photo')} />
-          <ListRow title={t('media.choosePhotos')} icon="image" acts onPress={() => void pick('photos')} />
-          <ListRow title={t('media.recordVideo')} icon="video" acts disabled={hasVideo} detail={hasVideo ? t('media.oneVideo') : undefined} onPress={() => void pick('record')} />
-          <ListRow title={t('media.chooseVideo')} icon="video" acts disabled={hasVideo} detail={hasVideo ? t('media.oneVideo') : t('media.videoLimit')} onPress={() => void pick('video')} />
-        </Sheet>
-      )}
+      <MediaTiles items={items} busy={picker.busy} addLabel={t('media.add')} full={room === 0 ? t('media.full') : undefined} onAdd={picker.open} onOpen={setOpen} onRemove={(id) => { if (change(media.filter((m) => m.id !== id))) notify(t('media.removed'), () => void change(media)); }} />
+      {picker.sheets}
       <MediaViewer media={media} id={open} onClose={() => setOpen(null)} />
     </View>
   );

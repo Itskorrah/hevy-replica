@@ -1,18 +1,24 @@
-import { isImprovement, localDateOf, recordKinds, repRecords, sessionBests, type Exercise, type RecordKind } from '@log/core';
-import { BodyDiagram, Chip, EmptyState, ExerciseFigure, LineChart, ListGroup, ListRow, Segmented, size, space, T, useTheme } from '@log/design';
+import { howTo } from '@log/content';
+import { isImprovement, localDateOf, recordKinds, repRecords, sessionBests, type Exercise, type Media, type RecordKind } from '@log/core';
+import { Banner, BodyDiagram, Chip, ConfirmDialog, EmptyState, ExerciseFigure, Icon, IconButton, LineChart, ListGroup, ListRow, MediaCarousel, Segmented, Sheet, size, space, T, useTheme } from '@log/design';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { settings } from '../../lib/boot';
-import { figureOf, library, recordsOf, sessionsOf, today, training } from '../../lib/data';
+import { archiveExercise } from '../../db/exercises';
+import { getStore, settings } from '../../lib/boot';
+import { figureOf, library, libraryChanged, originalOf, ownMediaOf, pinned, recordsOf, sessionsOf, today, training } from '../../lib/data';
 import { equipmentName, muscleName } from '../../lib/exercises';
 import { recordName } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { useResource } from '../../lib/live';
+import { notify } from '../../lib/notice';
 import { useFormat } from '../../lib/use';
 import { SetList } from '../history/SetList';
+import { MediaViewer, useMedia } from '../shared/MediaViewer';
 import { Screen } from '../shell/Screen';
+import { PinnedNoteSheet } from '../workout/ExerciseSheets';
+import { drawnLoads } from './muscles';
 
 type Tab = 'summary' | 'history' | 'howTo';
 
@@ -23,17 +29,59 @@ export function ExerciseScreen() {
   useResource(training);
   const e = useResource(library).byId.get(id);
   const [tab, setTab] = useState<Tab>(() => (sessionsOf(id).length ? 'summary' : 'howTo'));
+  const [ask, setAsk] = useState<'menu' | 'delete' | null>(null);
   const back = () => router.back();
   if (!e) return <Screen title="" onBack={back}><EmptyState icon="info" title={t('exercise.missing')} /></Screen>;
+  const done = sessionsOf(id).length > 0;
+  const archive = (archived: boolean) => {
+    archiveExercise(getStore(), id, archived);
+    libraryChanged();
+  };
+  const remove = () => {
+    setAsk(null);
+    archive(true);
+    notify(t('own.deleted', { name: e.name }), () => archive(false));
+    // Without workouts there is nothing left to look at.
+    if (!done) router.back();
+  };
+  const restore = () => { archive(false); notify(t('own.restored', { name: e.name })); };
+  // Known only from a workout: an exercise that this version of the app does not have.
+  const unknown = !e.slug && !e.own;
   const tabs = (
     <View style={{ paddingHorizontal: size.gutter, paddingBottom: space[3] }}>
       <Segmented<Tab> value={tab} onChange={setTab} options={[{ key: 'summary', label: t('exercise.summary') }, { key: 'history', label: t('exercise.history') }, { key: 'howTo', label: t('exercise.howTo') }]} />
     </View>
   );
   const page = tab === 'summary' ? <Summary e={e} /> : tab === 'history' ? <History e={e} /> : <HowTo e={e} />;
-  return <Screen title={e.name} onBack={back} body={<View style={{ flex: 1 }}>{tabs}{page}</View>} />;
+  return (
+    <Screen
+      title={e.name} onBack={back} end={!unknown && <IconButton icon="more" label={t('own.more', { name: e.name })} onPress={() => setAsk('menu')} />}
+      body={
+        <View style={{ flex: 1 }}>
+          {tabs}
+          {e.archivedAt !== null && e.own && <View style={banner}><Banner kind="info" title={t('own.isDeleted')} detail={done ? t('own.isDeleted.detail') : undefined} action={{ label: t('own.restore'), onPress: restore }} /></View>}
+          {unknown && <View style={banner}><Banner kind="info" title={t('exercise.newer')} /></View>}
+          {page}
+          {ask === 'menu' && (
+            <Sheet open title={e.name} onClose={() => setAsk(null)}>
+              {e.own && e.archivedAt === null && <ListRow title={t('own.edit')} icon="edit" onPress={() => { setAsk(null); router.push({ pathname: '/exercises/own', params: { id } }); }} />}
+              <ListRow title={t('own.duplicate')} detail={e.own ? undefined : t('own.duplicate.detail')} icon="copy" onPress={() => { setAsk(null); router.push({ pathname: '/exercises/own', params: { copy: id } }); }} />
+              {e.own && (e.archivedAt === null
+                ? <ListRow title={t('own.delete')} icon="trash" danger onPress={() => setAsk('delete')} />
+                : <ListRow title={t('own.restore')} icon="history" acts onPress={() => { setAsk(null); restore(); }} />)}
+            </Sheet>
+          )}
+          <ConfirmDialog
+            open={ask === 'delete'} title={t('own.delete.title', { name: e.name })} message={t(done ? 'own.delete.used' : 'own.delete.unused')} confirm={t('own.delete')} cancel={t('common.cancel')} destructive
+            onConfirm={remove} onCancel={() => setAsk(null)}
+          />
+        </View>
+      }
+    />
+  );
 }
 
+const banner = { paddingHorizontal: space[2], paddingBottom: space[3] } as const;
 const page = { gap: space[5], paddingBottom: space[7] } as const;
 
 function Summary({ e }: { e: Exercise }) {
@@ -120,16 +168,20 @@ function History({ e }: { e: Exercise }) {
   );
 }
 
-type Drawn = Exclude<Exercise['primaryMuscle'], 'cardio' | 'full_body' | 'other'>;
-
 function HowTo({ e }: { e: Exercise }) {
   const { width } = useTheme();
-  const figure = figureOf(e.id);
+  const [editing, setEditing] = useState(false);
+  const note = useResource(pinned).get(e.id);
+  const media = useResource(ownMediaOf).get(e.id);
+  const original = originalOf(e);
+  const how = howTo.get(original?.id ?? e.id);
+  const figure = media ? undefined : figureOf(e.id);
   const picture = Math.min(240, (width - 2 * size.gutter - space[3]) / 2);
-  const loads = Object.fromEntries([...e.secondaryMuscles.map((m) => [m, 2]), [e.primaryMuscle, 4]].filter(([m]) => m !== 'cardio' && m !== 'full_body' && m !== 'other')) as Partial<Record<Drawn, 2 | 4>>;
+  const loads = drawnLoads(e.primaryMuscle, e.secondaryMuscles);
   const muscles = [e.primaryMuscle, ...e.secondaryMuscles].map(muscleName).join(', ');
   return (
     <ScrollView contentContainerStyle={page}>
+      {media && <OwnPicture media={media} />}
       {figure && (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[3], paddingHorizontal: size.gutter }}>
           {(['start', 'end'] as const).map((pose) => (
@@ -140,6 +192,11 @@ function HowTo({ e }: { e: Exercise }) {
           ))}
         </View>
       )}
+      <ListGroup title={t('exercise.pinned')}>
+        <ListRow title={note ?? t('exercise.pinned.add')} detail={note ? undefined : t('exercise.pinned.detail')} icon="pin" onPress={() => setEditing(true)} />
+      </ListGroup>
+      {how && <Steps title={t('exercise.steps')} lines={how.steps} />}
+      {how && <Steps title={t('exercise.mistakes')} lines={how.mistakes} mark="warning" />}
       <ListGroup footer={e.loadEntry === 'per_side' ? t('exercise.perSide') : undefined}>
         <ListRow title={t('exercise.main')} value={muscleName(e.primaryMuscle)} />
         {e.secondaryMuscles.length > 0 && <ListRow title={t('exercise.also')} detail={e.secondaryMuscles.map(muscleName).join(', ')} />}
@@ -151,6 +208,33 @@ function HowTo({ e }: { e: Exercise }) {
           <BodyDiagram side="back" height={220} loads={loads} label="" />
         </View>
       )}
+      {editing && <PinnedNoteSheet exerciseId={e.id} name={e.name} onClose={() => setEditing(false)} />}
     </ScrollView>
+  );
+}
+
+/** Numbered when the order matters, with a mark when it does not. */
+function Steps({ title, lines, mark }: { title: string; lines: string[]; mark?: 'warning' }) {
+  return (
+    <View style={{ paddingHorizontal: size.gutter, gap: space[3] }}>
+      <T kind="title" accessibilityRole="header">{title}</T>
+      {lines.map((line, i) => (
+        <View key={line} accessible style={{ flexDirection: 'row', gap: space[3] }}>
+          <View style={{ minWidth: 20 }}>{mark ? <Icon name={mark} size={20} color="textMuted" /> : <T kind="strong" color="textMuted">{i + 1}</T>}</View>
+          <T style={{ flex: 1 }}>{line}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function OwnPicture({ media }: { media: Media }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const all = useMemo(() => [media], [media]);
+  return (
+    <View>
+      <MediaCarousel items={useMedia(all)} onOpen={setOpen} />
+      <MediaViewer media={all} id={open} onClose={() => setOpen(null)} />
+    </View>
   );
 }

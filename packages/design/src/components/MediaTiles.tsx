@@ -9,7 +9,8 @@ interface Props {
   items: Media[];
   onOpen: (id: string) => void;
   onRemove: (id: string) => void;
-  onAdd: () => void;
+  /** Leave out where there is only ever one, and it is there. */
+  onAdd?: () => void;
   addLabel: string;
   /** Why nothing more can be added. The button stays and is read with it. */
   full?: string;
@@ -35,13 +36,13 @@ export function MediaTiles({ items, onOpen, onRemove, onAdd, addLabel, full, bus
             </Press>
           </View>
         ))}
-        <Press
+        {onAdd && <Press
           onPress={onAdd} disabled={!!full || busy} accessibilityLabel={[addLabel, full].filter(Boolean).join('. ')} accessibilityState={{ busy: !!busy, disabled: !!full }}
           style={[items.length ? styles.picture : styles.wide, { borderWidth: 1.5, borderColor: c.borderInput }, (!!full || busy) && { opacity: 0.5 }]}
         >
           <Icon name="camera" />
           {!items.length && <T kind="strong">{addLabel}</T>}
-        </Press>
+        </Press>}
       </ScrollView>
       {full && <T kind="small" color="textMuted" style={{ paddingHorizontal: size.gutter }}>{full}</T>}
     </View>

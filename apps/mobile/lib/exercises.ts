@@ -1,5 +1,5 @@
 import { commonExercises } from '@log/content';
-import { search, type Exercise, type Searchable } from '@log/core';
+import { closest, search, type Exercise, type Searchable } from '@log/core';
 import { exerciseUses, library } from './data';
 import { t } from './i18n';
 import { resource } from './live';
@@ -20,6 +20,9 @@ exerciseUses.subscribe(searchable.refresh);
 library.subscribe(searchable.refresh);
 
 export const findExercises = (query: string): Exercise[] => search(searchable.get(), query);
+
+/** For when nothing was found. */
+export const nearExercises = (query: string): Exercise[] => closest(searchable.get(), query, 5);
 
 /** What someone most likely wants: their latest exercises, or the basics before the first workout. */
 export function likelyExercises(): { recent: boolean; list: Exercise[] } {

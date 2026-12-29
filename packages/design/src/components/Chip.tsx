@@ -38,6 +38,19 @@ export function Chip({ label, onPress, icon, selected, onClear, opens, disabled,
   );
 }
 
+/** One of a row of filters that share the width. Filled while it narrows the list. */
+export function FilterButton({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Press onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: on }} style={[styles.chip, styles.filter, { backgroundColor: on ? c.accent : c.accentSoft }]}>
+      <T kind="label" color={on ? 'onAccent' : 'text'} numberOfLines={2} align="center" style={styles.filterText}>{label}</T>
+      <Icon name="down" size={14} color={on ? 'onAccent' : 'text'} />
+    </Press>
+  );
+}
+
 const styles = StyleSheet.create({
+  filter: { flex: 1 },
+  filterText: { flexShrink: 1 },
   chip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: size.touch, paddingHorizontal: space[3], borderRadius: radius.md },
 });

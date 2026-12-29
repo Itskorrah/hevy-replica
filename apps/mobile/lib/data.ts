@@ -49,13 +49,16 @@ export const routines = resource(() => {
 /** When each routine was last done, and how long it took. */
 export const routineUses = resource(() => routineUse(getStore()));
 
-/** The photo or video of each own exercise, once its file is on this phone. */
-const ownPictures = resource(() => new Map([...ownMedia(getStore())].flatMap(([id, m]) => {
+/** The photo or video of each own exercise. */
+export const ownMediaOf = resource(() => ownMedia(getStore()));
+/** The same as a picture for lists, once its file is on this phone. */
+const ownPictures = resource(() => new Map([...ownMediaOf.get()].flatMap(([id, m]) => {
   const file = [mediaFile(m, true), ...(m.kind === 'image' ? [mediaFile(m)] : [])].find((f) => f.exists);
   return file ? [[id, { uri: file.uri }] as const] : [];
 })));
 /** Call after an own exercise, or its picture, changed. */
 export function libraryChanged(): void {
+  ownMediaOf.refresh();
   ownPictures.refresh();
   records.clear();
   library.refresh();
@@ -109,9 +112,18 @@ settings.subscribe(() => {
   format.refresh();
 });
 
+/** The built-in exercise an own one was made from, while it is still the same movement: then its drawing and words fit too. */
+export function originalOf(e: Exercise | undefined): Exercise | undefined {
+  const from = e?.copiedFrom ? library.get().byId.get(e.copiedFrom) : undefined;
+  return from?.slug && from.equipment === e?.equipment && from.primaryMuscle === e.primaryMuscle ? from : undefined;
+}
+
 export function figureOf(exerciseId: string): ExerciseArt | undefined {
-  const slug = library.get().byId.get(exerciseId)?.slug;
-  return slug ? figures[slug] : ownPictures.get().get(exerciseId);
+  const { byId } = library.get();
+  const e = byId.get(exerciseId);
+  if (e?.slug) return figures[e.slug];
+  const original = originalOf(e);
+  return ownPictures.get().get(exerciseId) ?? (original?.slug ? figures[original.slug] : undefined);
 }
 
 export const today = () => localDateOf(new Date());

@@ -176,4 +176,6 @@ export interface Exercise {
   archivedAt: number | null;
   /** Made by the person. */
   own?: boolean;
+  /** The exercise it was duplicated from. */
+  copiedFrom?: string;
 }

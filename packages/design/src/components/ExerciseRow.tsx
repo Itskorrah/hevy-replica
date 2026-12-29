@@ -20,10 +20,12 @@ interface Props {
   /** Opens the exercise while choosing. The drawing is a button of its own then. */
   onFigure?: (id: string) => void;
   figureLabel?: string;
+  /** Leaves room for the alphabet at the edge. */
+  beside?: boolean;
 }
 
 /** One exercise in the picker or the library. */
-export const ExerciseRow = memo(function ExerciseRow({ id, name, detail, figure, checked, value, onPress, onFigure, figureLabel }: Props) {
+export const ExerciseRow = memo(function ExerciseRow({ id, name, detail, figure, checked, value, onPress, onFigure, figureLabel, beside }: Props) {
   const { c, large } = useTheme();
   const picture = figure ? <ExerciseFigure spec={figure} pose="end" size={48} /> : <View style={[styles.blank, { backgroundColor: c.field }]}><Icon name="train" color="textMuted" /></View>;
   return (
@@ -34,7 +36,7 @@ export const ExerciseRow = memo(function ExerciseRow({ id, name, detail, figure,
         accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
         accessibilityState={checked === undefined ? undefined : { checked }}
         accessibilityLabel={[name, detail, value].filter(Boolean).join('. ')}
-        style={styles.press}
+        style={[styles.press, beside && styles.beside]}
       >
         <View style={styles.text}>
           <T numberOfLines={large ? 4 : 2}>{name}</T>
@@ -56,6 +58,7 @@ const styles = StyleSheet.create({
   picture: { paddingStart: size.gutter, paddingVertical: space[2], justifyContent: 'center' },
   blank: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   press: { flex: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingStart: space[3], paddingEnd: size.gutter, paddingVertical: space[2] },
+  beside: { paddingEnd: size.gutter + 18 },
   text: { flex: 1, minWidth: 0 },
   box: { width: 26, height: 26, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
 });

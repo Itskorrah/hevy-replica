@@ -39,6 +39,7 @@ function Screens() {
         <Stack.Screen name="workouts/edit" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="routines/edit" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="exercises/pick" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom' }} />
+        <Stack.Screen name="exercises/own" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Protected guard={LAB}><Stack.Screen name="lab" /></Stack.Protected>
         <Stack.Protected guard={__DEV__}>
           <Stack.Screen name="gallery/index" />

@@ -43,6 +43,21 @@ function closeness(typed: string, word: string): number {
   return 0;
 }
 
+/** What someone may have meant when nothing was found: the names most like what was typed, or that share a word with it. */
+export function closest<T>(list: Searchable<T>[], query: string, max: number): T[] {
+  const typed = tokens(query).filter((word) => word.length > 1);
+  if (!typed.length) return [];
+  const likeness = (a: string, b: string) => 1 - distance(a, b, Math.max(a.length, b.length)) / Math.max(a.length, b.length);
+  return list
+    .map((x) => {
+      const words = [x.name, ...x.aliases, ...x.words].flatMap(tokens);
+      return { ...x, score: typed.reduce((sum, word) => sum + Math.max(0, ...words.map((w) => likeness(word, w))), 0) / typed.length };
+    })
+    .filter((x) => x.score >= 0.5)
+    .sort((a, b) => b.score - a.score || (b.uses ?? 0) - (a.uses ?? 0) || a.name.length - b.name.length || a.name.localeCompare(b.name))
+    .slice(0, max).map((x) => x.item);
+}
+
 /** Every typed word has to be found somewhere. Best matches first. */
 export function search<T>(list: Searchable<T>[], query: string): T[] {
   const typed = tokens(query);
