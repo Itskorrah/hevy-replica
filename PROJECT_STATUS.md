@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-29, Stage 4, milestone M1 next.
+Last updated: 2026-12-29, Stage 4, milestone M2 next.
 
 ## Stages
 
@@ -9,7 +9,7 @@ Last updated: 2026-12-29, Stage 4, milestone M1 next.
 | 1 | Recon | **complete** 2026-12-28 | `replica/recon.md`, `features.csv`, `behaviour-rules.md`, `screens/README.md` |
 | 2 | Architect | **complete** 2026-12-28 | `replica/architecture.md`, `schema.sql`, `schema-test/`, `build-plan.csv` |
 | 3 | Design | **complete** 2026-12-29 | `replica/design/`, `packages/design`, gallery in `apps/mobile` |
-| 4 | Build | **in progress**: M0 done except the Android alarm proof, M1 next | `apps/mobile`, `packages/core`, `replica/build-log.md` |
+| 4 | Build | **in progress**: M0 (except the Android alarm proof) and M1 done, M2 next | `apps/mobile`, `packages/core`, `packages/content`, `supabase/`, `replica/lab/`, `replica/build-log.md` |
 | 5 | Backend | not started | |
 | 6 | Test | not started | |
 | 7 | Diff | not started | |
@@ -18,7 +18,7 @@ Last updated: 2026-12-29, Stage 4, milestone M1 next.
 | 10 | Launch | not started | |
 | 11 | Deploy | not started | |
 
-**Parity score:** 1.1 of 100, 1 of 84 must-haves. The foundations exist; no workout can be logged yet.
+**Parity score:** 27.3 of 100, 31 of 84 must-haves. A workout can be logged, saved, looked back on and backed up to a local server.
 
 ## Stage 1 results
 
@@ -52,6 +52,10 @@ Last updated: 2026-12-29, Stage 4, milestone M1 next.
 - **M0 Foundations: done except one proof.** App shell, local database with migrations and outbox, calculation library, commands for a running workout, 183 tests in the whole project, checks on every push
 - Two of three native proofs pass: a watch target that builds, and a lock screen button that logs with the app killed
 - **Not done:** the Android alarm with the screen off. The code is written and compiles, but the app has never run on Android. The owner postponed it (D47)
+- **M1 Thin slice: done.** Its "Done when" line is met: 100 kills at random moments lost nothing (4,067 confirmed writes, 60 saved workouts); ticking a set stays under 100 ms (median 33, slowest 83 ms in a workout of 150 sets, three runs, release build on the iPhone 17 simulator)
+- Works end to end on the simulator: start, 59 exercises, all their set types, last values, rest bar, records, minimise, finish, save, Home, history, progress; sign-up and sign-in on a local Supabase; all 498 sets of 39 workouts identical on a second phone and the server
+- 371 tests; 100 schema checks, passed on plain PostgreSQL and on the local Supabase
+- **Limits of these proofs:** a simulator on a fast Mac, not a phone. In the first second after a cold start into 150 sets one tick took up to 147 ms. Digits typed in the last 0.3 seconds before a kill can be missing. A power cut was not tried
 - Layouts rewritten to follow the original (D46) in the documents and in the shared components, seen on the iPhone 17 simulator in light, dark and large text
 
 ## Decisions
@@ -114,6 +118,7 @@ Last updated: 2026-12-29, Stage 4, milestone M1 next.
 | D54 | 2026-12-29 | Settings a new account gets from the server carry the oldest possible date | choices made on the phone before sign-up win |
 | D55 | 2026-12-29 | A phone belongs to one account until sign-out exists (M4). Another account is refused, for sign-in and sign-up | mixing two people's training cannot be undone |
 | D56 | 2026-12-29 | Sign-up in M1 asks for email, password and date of birth only. Username, Apple, Google, forgotten password and legal texts follow in M4 | they need accounts, documents or decisions from the owner |
+| D57 | 2026-12-29 | The logger draws all rows of the workout, not only the visible ones, and only one logger can be open | simple and exact scrolling for the keypad; fast enough for 150 sets on the simulator. Look at it again after measuring on Android |
 
 ### Where we differ from the original on purpose
 
@@ -129,9 +134,9 @@ None for Stage 4. Milestone M4 needs decisions from the owner about accounts and
 | --- | --- | --- |
 | The working copy is `~/dev/hevy-replica`. Keep it out of iCloud Drive and OneDrive. | always | Claude |
 | This Mac has 8 GB of memory. Never run the iPhone simulator and an Android emulator together. A real Android phone would help a lot. | Stage 4 | both |
-| The Android alarm proof is open and the app has never been fully built or run on Android. | before M2 | Claude |
+| The Android alarm proof is open and the app has never been fully built or run on Android. | first step of M2 | Claude |
 | Exercises that move sideways (lateral raise, side plank) need a front view of the figure. | Stage 4, exercise content | Claude |
-| Expo SDK 59 is expected in January 2027. Stay on 58 until M1 is done, then decide. | Stage 4 | Claude |
+| Expo SDK 59 is expected in January 2027. Decide between two milestones, not in the middle of one. | Stage 4 | Claude |
 | VoiceOver and TalkBack must be tried by ear, and the logger with sweaty hands in a gym. | M1 and M2 | both |
 | macOS 26.6 and Xcode 27 will probably be required for the App Store around April 2027. | before that date | owner |
 | Supabase, Expo, RevenueCat, Resend, Cloudflare and Sentry each need an account and accepted terms. | Stages 4 and 5 | owner approves each |
@@ -148,4 +153,4 @@ None for Stage 4. Milestone M4 needs decisions from the owner about accounts and
 ## Next steps
 
 1. Owner opens a new chat and pastes the prompt from `HANDOVER.md`, section 11.
-2. Stage 4 goes on with M1, the thin slice of the core loop. The Android alarm proof of M0 follows before M2.
+2. Stage 4 goes on with M2, the complete logger. It starts with the Android alarm proof left over from M0.

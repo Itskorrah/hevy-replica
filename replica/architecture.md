@@ -820,7 +820,7 @@ Read on 2026-12-28.
 | our Swift code reliably handles a Live Activity tap while the app is closed | M0: **passed on the simulator** (app killed, lock screen button, command file written). The first cold start in a development build took about 10 seconds; measure a release build on a real phone at M6 |
 | the native target plugin works with the chosen Expo version | M0: **passed**, widget extension and watch app build inside the app |
 | Android's workout service keeps its timer on phones from several makers | M0, then real devices |
-| React Native keeps ticking a set under 100 ms | M1 |
+| React Native keeps ticking a set under 100 ms | M1: **confirmed on the iPhone simulator**, median 33 ms, slowest 83 ms with 150 sets (`replica/lab/README.md`). Android is measured at the start of M2 |
 | Supabase's native local mode works on this Mac without containers | M1: confirmed 2026-12-29 |
 | the schema behaves the same on a real Supabase project | M1: confirmed on a local one 2026-12-29; a hosted one in Stage 5 |
 | what a free Apple account can and cannot test | M0 |

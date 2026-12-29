@@ -8,7 +8,8 @@ in that app and adds "Kill test" workouts. Each run opens the lab's driver, wait
 compares copies of the app's database and of the driver's journal:
 
 - the stored workout is the last one confirmed, or the one being written when the kill came, never anything else;
-- every workout ever confirmed as saved is there, once, with all its sets, and is waiting to be sent;
+- every workout ever confirmed as saved is there, once, with all its sets, and is waiting to be sent, or, on a phone
+  that is signed in to the local server, is on that server with all its sets;
 - the database passes its own integrity check;
 - the next launch starts from exactly what was stored.
 """
@@ -17,6 +18,7 @@ import json, os, random, shutil, signal, sqlite3, subprocess, sys, tempfile, tim
 APP = 'app.traininglog.placeholder'
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 100
 SIM = sys.argv[2] if len(sys.argv) > 2 else 'booted'
+PSQL = shutil.which('psql') or '/opt/homebrew/opt/postgresql@17/bin/psql'
 
 
 def sim(*args):
@@ -49,6 +51,20 @@ def same(a, b):
     return (json.loads(a) if a else None) == (json.loads(b) if b else None)
 
 
+def on_server(ids):
+    """Sets per workout on the local Supabase, for those that are no longer in the phone's queue."""
+    if not ids:
+        return {}
+    listed = ','.join(f"'{i}'" for i in ids)
+    out = subprocess.run([PSQL, 'postgresql://postgres:postgres@127.0.0.1:54322/postgres', '-XAt', '-c',
+                          'SELECT w.id, count(s.id) FROM workouts w LEFT JOIN workout_exercises e ON e.workout_id = w.id '
+                          f'LEFT JOIN workout_sets s ON s.workout_exercise_id = e.id WHERE w.id IN ({listed}) GROUP BY w.id'],
+                         capture_output=True, text=True)
+    if out.returncode:
+        sys.exit(f'The phone has sent workouts, but the local server does not answer: {out.stderr.strip()}')
+    return {i: int(n) for i, n in (line.split('|') for line in out.stdout.split())}
+
+
 def brief(document):
     if not document:
         return 'no workout'
@@ -58,7 +74,7 @@ def brief(document):
 
 
 subprocess.run(['xcrun', 'simctl', 'terminate', SIM, APP], capture_output=True)
-saved, stored, problems, writes, in_flight, from_nothing = {}, None, [], 0, 0, 0
+saved, stored, problems, writes, in_flight, from_nothing, uploaded = {}, None, [], 0, 0, 0, 0
 started = time.time()
 for run in range(1, RUNS + 1):
     for end in ('', '-wal', '-shm'):  # the driver's own file, so an old journal is never read as a new one
@@ -100,11 +116,13 @@ for run in range(1, RUNS + 1):
                 bad.append('the stored workout is not the last one confirmed')
         have = dict(db.execute('SELECT w.id, count(s.id) FROM workouts w LEFT JOIN workout_exercises e ON e.workout_id = w.id LEFT JOIN workout_sets s ON s.workout_exercise_id = e.id GROUP BY w.id'))
         waiting = {r[0] for r in db.execute("SELECT entity_key FROM outbox WHERE kind = 'workout'")}
+        server = on_server([w for w in saved if w not in waiting])
         for workout, sets in saved.items():
             if have.get(workout) != sets:
                 bad.append(f'saved workout {workout} has {have.get(workout)} of {sets} sets')
-            if workout not in waiting:
-                bad.append(f'saved workout {workout} is not waiting to be sent')
+            if workout not in waiting and server.get(workout) != sets:
+                bad.append(f'saved workout {workout} is not waiting to be sent, and the server has {server.get(workout)} of {sets} sets')
+        uploaded = len(server)
         check = db.execute('PRAGMA integrity_check').fetchone()[0]
         if check != 'ok':
             bad.append(check)
@@ -115,6 +133,6 @@ for run in range(1, RUNS + 1):
         problems.append((run, bad))
         print(f'run {run}: {bad}', flush=True)
     if run % 10 == 0:
-        print(f'{run} kills, {writes} writes confirmed, {in_flight} kills between a write and its confirmation, {len(saved)} workouts saved, {from_nothing} starts with no workout running, {len(problems)} with a problem, {time.time() - started:.0f} s', flush=True)
+        print(f'{run} kills, {writes} writes confirmed, {in_flight} kills between a write and its confirmation, {len(saved)} workouts saved ({uploaded} already on the server), {from_nothing} starts with no workout running, {len(problems)} with a problem, {time.time() - started:.0f} s', flush=True)
 print('NOTHING LOST' if not problems else f'{len(problems)} RUNS LOST SOMETHING')
 sys.exit(bool(problems))

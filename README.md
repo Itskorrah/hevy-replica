@@ -2,7 +2,7 @@
 
 A mobile-first app for planning, logging and understanding strength training. It aims to match the feature depth of today's leading workout trackers, with its own name, design, content and improvements.
 
-**Status:** research, architecture, design and the app's foundations are finished; the workout logger is being built. You cannot log a workout yet. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Status:** research, architecture, design and the first working version are finished: you can log a workout on the iPhone simulator, look back on it and back it up to a local server. The complete logger is next. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ## What is here
 
@@ -21,6 +21,9 @@ A mobile-first app for planning, logging and understanding strength training. It
 | [packages/design](packages/design) | theme, shared components, drawings |
 | [apps/mobile](apps/mobile) | the Expo app |
 | [packages/core](packages/core) | volume, records, streaks, units: every calculation |
+| [packages/content](packages/content) | our own exercises, texts and figures |
+| [supabase](supabase/README.md) | the server, running locally |
+| [replica/lab](replica/lab/README.md) | kill test and speed test |
 | [replica/build-plan.csv](replica/build-plan.csv) | milestone of every feature |
 
 ## Setup
@@ -36,12 +39,14 @@ pnpm check
 
 `pnpm check` runs types, lint, tests and the token check side by side.
 
-To see the gallery on the iPhone simulator (the first build takes several minutes):
+To run the app on the iPhone simulator (the first build takes several minutes):
 
 ```
 cd apps/mobile
 LANG=en_US.UTF-8 npx expo run:ios
 ```
+
+Accounts and backup need the local server: see [supabase/README.md](supabase/README.md). Without it the app works and leaves them out.
 
 After changing `replica/design/tokens.json`, run `pnpm generate`.
 

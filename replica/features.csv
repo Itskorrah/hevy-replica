@@ -1,9 +1,9 @@
 feature,area,priority,original,clone,notes
-"Sign up with email, password and username",account,must,yes,no,S03 F01
+"Sign up with email, password and username",account,must,yes,partial,S03 F01; built without a username (M4)
 Live validation on sign-up fields,account,should,yes,no,S03
 Sign in with Google,account,must,yes,no,S02 S04
 Sign in with Apple,account,must,yes,no,S02 S04; Apple requires it when other social sign-ins exist
-Log in with username or email,account,should,yes,no,S04
+Log in with username or email,account,should,yes,partial,S04; email only; username in M4
 Password reset by email,account,must,yes,no,S04 F02
 Onboarding value slides,account,could,yes,no,S02; secondary source
 Onboarding survey,account,could,yes,no,S02; secondary source
@@ -17,72 +17,72 @@ Localised app in many languages,shell,should,yes,partial,English only; every str
 Right-to-left layout,shell,could,yes,no,Arabic is listed
 Tablet layout,shell,could,yes,no,iPad and Android tablet supported
 Web app with the same account,shell,could,yes,no,separate web client exists
-Start an empty workout,logging,must,yes,no,S11 S13 F03
+Start an empty workout,logging,must,yes,yes,S11 S13 F03
 Start a workout from a routine,logging,must,yes,no,S11 S14 F05; core loop
-Resume an unfinished workout after closing the app,logging,must,yes,no,S13; stored on the device
-Minimise the active workout and keep browsing,logging,must,yes,no,S13
-Log a full workout offline and sync later,logging,must,yes,no,F39; exact extent in the original unknown
-Add one or many exercises during a workout,logging,must,yes,no,S16
-Weight and reps set logging,logging,must,yes,no,S13
-Reps-only set logging,logging,must,yes,no,S13
-Weighted bodyweight set logging,logging,must,yes,no,S13; rules section 7
-Assisted bodyweight set logging,logging,must,yes,no,S13; rules section 7
-Duration set logging,logging,must,yes,no,S13 F15
-Weight and duration set logging,logging,should,yes,no,S13
-Distance and duration set logging,logging,must,yes,no,S13; cardio
-Short distance and weight set logging,logging,should,yes,no,S13; carries and sleds
+Resume an unfinished workout after closing the app,logging,must,yes,yes,S13; stored on the device
+Minimise the active workout and keep browsing,logging,must,yes,yes,S13
+Log a full workout offline and sync later,logging,must,yes,yes,F39; exact extent in the original unknown
+Add one or many exercises during a workout,logging,must,yes,yes,S16
+Weight and reps set logging,logging,must,yes,yes,S13
+Reps-only set logging,logging,must,yes,yes,S13
+Weighted bodyweight set logging,logging,must,yes,yes,S13; rules section 7
+Assisted bodyweight set logging,logging,must,yes,yes,S13; rules section 7
+Duration set logging,logging,must,yes,yes,S13 F15
+Weight and duration set logging,logging,should,yes,no,S13; no exercise with weight and time yet
+Distance and duration set logging,logging,must,yes,yes,S13; cardio
+Short distance and weight set logging,logging,should,yes,yes,S13; carries and sleds
 Steps and floors logging,logging,could,yes,no,custom metric in public API
-Previous values column,logging,must,yes,no,S13; rules section 3
+Previous values column,logging,must,yes,yes,S13; rules section 3
 Previous values from any workout or same routine,logging,should,yes,no,S45
-"Prefill sets, weights and reps from last time",logging,must,yes,no,S13
-Tick a set as done with clear feedback,logging,must,yes,no,S13
-Add and remove sets,logging,must,yes,no,S13; button and swipe
-"Warm-up, failure and drop set types",logging,must,yes,no,S17
-RPE per set,logging,should,yes,no,S13 S45; optional column
-Reorder exercises by drag,logging,must,yes,no,S18
+"Prefill sets, weights and reps from last time",logging,must,yes,yes,S13
+Tick a set as done with clear feedback,logging,must,yes,yes,S13
+Add and remove sets,logging,must,yes,yes,S13; button and swipe
+"Warm-up, failure and drop set types",logging,must,yes,yes,S17
+RPE per set,logging,should,yes,partial,S13 S45; optional column; works; the switch in Settings is missing (M4)
+Reorder exercises by drag,logging,must,yes,partial,S18; up and down from the menu; no dragging yet
 Replace an exercise,logging,must,yes,no,S18
-Remove an exercise,logging,must,yes,no,S18
-Supersets with colour groups,logging,must,yes,no,S18 F12
+Remove an exercise,logging,must,yes,partial,S18; works with a question; no undo yet
+Supersets with colour groups,logging,must,yes,partial,"S18 F12; made in the picker, with letters and colours; no change afterwards yet"
 Smart superset scrolling,logging,should,yes,no,S45
-"Live duration, volume and set totals",logging,must,yes,no,S13
-Live muscle diagram during a workout,logging,could,yes,no,S13
-Pause and resume the workout timer,logging,should,yes,no,S13
-Discard a workout with confirmation,logging,must,yes,no,S13
-Custom numeric keypad,logging,must,yes,no,S13; central to logging speed
-Workout note per exercise,logging,must,yes,no,S13; rules section 14
+"Live duration, volume and set totals",logging,must,yes,yes,S13
+Live muscle diagram during a workout,logging,could,yes,yes,S13
+Pause and resume the workout timer,logging,should,yes,yes,S13
+Discard a workout with confirmation,logging,must,yes,yes,S13
+Custom numeric keypad,logging,must,yes,yes,S13; central to logging speed
+Workout note per exercise,logging,must,yes,yes,S13; rules section 14
 Pinned note per exercise,logging,should,yes,no,S13 S19
 Clickable links in notes,logging,could,yes,no,S13
-Keep the screen awake while training,logging,should,yes,no,S45
-Live PR banner during a workout,logging,should,yes,no,S13 F16
+Keep the screen awake while training,logging,should,yes,yes,S45
+Live PR banner during a workout,logging,should,yes,yes,S13 F16
 Live heart rate during a workout,logging,could,yes,no,S13; needs a sensor
 Contextual tips on first use,logging,could,yes,no,S13
-150-set limit per workout,logging,could,yes,no,rules section 1; guards against abuse
-Automatic rest timer per exercise,timers,must,yes,no,S13 F06
+150-set limit per workout,logging,could,yes,yes,rules section 1; guards against abuse
+Automatic rest timer per exercise,timers,must,yes,partial,S13 F06; runs and shows; no alert when it ends (M2)
 Default rest timer,timers,must,yes,no,S45
-Adjust or skip a running rest timer,timers,must,yes,no,S13; 15-second steps
+Adjust or skip a running rest timer,timers,must,yes,yes,S13; 15-second steps
 Rest alert in background and when locked,timers,must,yes,no,F06; native scheduling
 Choice of timer sounds,timers,should,yes,no,S46; need original sounds
 "Separate volume for timer, tick and PR",timers,should,yes,no,S46
 Inline stopwatch for timed sets,timers,should,yes,no,S13 F15
 Manual countdown and stopwatch,timers,should,yes,no,S22
-Finish and save a workout,finish,must,yes,no,S23
-"Edit title, duration and start time on save",finish,must,yes,no,S23
-Workout description,finish,should,yes,no,S23
+Finish and save a workout,finish,must,yes,yes,S23
+"Edit title, duration and start time on save",finish,must,yes,partial,S23; title only; date and length in M2
+Workout description,finish,should,yes,yes,S23
 Add photos and video to a workout,finish,should,yes,no,S23; three items with one video at most
 Workout visibility per session,finish,must,yes,no,S23
 Prompt to update or keep the routine,finish,must,yes,no,S23 F07
 Toggle to update routine values,finish,must,yes,no,S23; rules section 3
-Post-save celebration with workout count,finish,should,yes,no,S24
+Post-save celebration with workout count,finish,should,yes,yes,S24
 Post-save share cards,finish,should,yes,no,S24
-View a past workout,history,must,yes,no,S25
+View a past workout,history,must,yes,yes,S25
 Edit a past workout,history,must,yes,no,S26 F37
 Delete a past workout,history,must,yes,no,S25 F37
 Log a workout for a past date,history,must,yes,no,S43 F20
 Copy a past workout into a new session,history,should,yes,no,S25 F08
 Save a past workout as a routine,history,must,yes,no,S25 F08
-PR medals in workout detail,history,must,yes,no,S25
-Muscle split in workout detail,history,should,yes,no,S25
-Workout history list on profile,history,must,yes,no,S10
+PR medals in workout detail,history,must,yes,yes,S25
+Muscle split in workout detail,history,should,yes,partial,S25; body picture; no percentages yet
+Workout history list on profile,history,must,yes,yes,S10
 Create a routine,routines,must,yes,no,S12 F04
 Edit a routine,routines,must,yes,no,S12
 Duplicate a routine,routines,should,yes,no,S11
@@ -101,24 +101,24 @@ Four-routine free limit,routines,should,yes,no,rules section 19; our own limit i
 Program library with filters,library,should,yes,no,S15 F10; our own programs
 Ready-made routines by category,library,should,yes,no,S15
 Save a program as a folder of routines,library,should,yes,no,S15
-Built-in exercise library of 400 or more,exercises,must,yes,no,S16; our own content
-Search exercises by name,exercises,must,yes,no,S16
+Built-in exercise library of 400 or more,exercises,must,yes,partial,S16; our own content; 59 of about 420
+Search exercises by name,exercises,must,yes,yes,S16
 Filter by equipment and muscle,exercises,must,yes,no,S16
-Recent exercises first,exercises,should,yes,no,S16
+Recent exercises first,exercises,should,yes,yes,S16
 Create custom exercises,exercises,must,yes,no,S20 F11
 Photo or video on custom exercises,exercises,could,yes,no,S20
 Edit custom exercises,exercises,must,yes,no,S20
 Delete custom exercises,exercises,must,yes,no,S20
 Duplicate an exercise,exercises,could,yes,no,S19
 Seven custom exercise free limit,exercises,should,yes,no,rules section 19; our own limit is a business decision
-Exercise demonstration media,exercises,must,yes,no,S19; original or licensed only
+Exercise demonstration media,exercises,must,yes,partial,S19; original or licensed only; own drawing in two poses; no movement yet
 Written exercise instructions,exercises,should,yes,no,S19; our own text
-Exercise history tab,progress,must,yes,no,S19 F17
-Exercise progress graphs with metric choice,progress,must,yes,no,S19; rules section 9
+Exercise history tab,progress,must,yes,yes,S19 F17
+Exercise progress graphs with metric choice,progress,must,yes,yes,S19; rules section 9
 "Graph periods of 3 months, year and all time",progress,should,yes,no,S19
-Estimated one-rep max,progress,must,yes,no,rules section 8
-Personal records per exercise type,progress,must,yes,no,S19; rules section 9
-Set records table,progress,should,yes,no,S19
+Estimated one-rep max,progress,must,yes,yes,rules section 8
+Personal records per exercise type,progress,must,yes,yes,S19; rules section 9
+Set records table,progress,should,yes,yes,S19
 Strength level rating,progress,could,yes,no,S19; needs public standards
 Last-7-days body map,progress,should,yes,no,S27 S30
 Sets per muscle group graph,progress,should,yes,no,S28; Pro in the original
@@ -127,7 +127,7 @@ Weekly muscle map,progress,should,yes,no,S30
 Main exercises list,progress,could,yes,no,S31
 Monthly report,progress,should,yes,no,S32 F19
 Year in review,progress,could,yes,no,S33; December only
-"Activity chart by hours, volume and reps",progress,should,yes,no,S10
+"Activity chart by hours, volume and reps",progress,should,yes,partial,S10; hours only
 Count warm-ups in statistics toggle,progress,should,yes,no,S45; recalculates history
 Weekly streak,progress,must,yes,no,S43; rules section 11
 Workout calendar,progress,must,yes,no,S43
@@ -197,7 +197,7 @@ Restore and manage subscription,billing,should,yes,no,S49
 Data stays readable after Pro ends,billing,should,yes,no,rules section 19
 Weight units with per-exercise override,settings,must,yes,no,S52
 Distance and body units,settings,must,yes,no,S52
-Settings home,settings,must,yes,no,S44
+Settings home,settings,must,yes,partial,"S44; account, licences and version"
 Help and contact,settings,must,yes,no,S59
 Export workouts to CSV,data,must,yes,no,S51 F33
 Export measurements to CSV,data,should,yes,no,S51

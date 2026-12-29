@@ -30,7 +30,8 @@ function Screens() {
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="workout/index" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
+        {/* One logger, however many links ask for it: a second one below would redraw with every tick. */}
+        <Stack.Screen name="workout/index" dangerouslySingular options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="workout/save" options={{ gestureEnabled: false }} />
         <Stack.Screen name="workout/done/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="exercises/pick" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom' }} />
