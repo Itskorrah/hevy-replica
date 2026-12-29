@@ -1,4 +1,4 @@
-import { prefill, previousSession, type ExerciseSnapshot, type LoggedSet, type NewSet, type Session, type SessionExercise, type Workout } from '@log/core';
+import { prefill, previousSession, setsFromRoutine, type Exercise, type ExerciseSnapshot, type LoggedSet, type NewSet, type Routine, type Session, type SessionExercise, type Workout } from '@log/core';
 import type { Superset } from '@log/design';
 import { randomUUID } from 'expo-crypto';
 import { exercisePref } from '../../db/exercises';
@@ -16,20 +16,18 @@ export function lastSets(exerciseId: string, { id, startedAt, routineId }: Where
   return previousSession(earlier, settings.get().previousValuesMode === 'same_routine' ? 'same_routine' : 'any_workout', routineId)?.sets ?? [];
 }
 
+/** What a workout remembers of an exercise, with the weight typed the way this person does. */
+export const snapshot = (e: Exercise): ExerciseSnapshot => ({
+  exerciseId: e.id, name: e.name, type: e.type, equipment: e.equipment, primaryMuscle: e.primaryMuscle, secondaryMuscles: e.secondaryMuscles,
+  bodyweightFactor: e.bodyweightFactor, loadEntry: exercisePref(getStore(), e.id).loadEntry ?? e.loadEntry,
+});
+export const usualRest = (exerciseId: string): number => exercisePref(getStore(), exerciseId).restSeconds ?? settings.get().defaultRestSeconds;
+
 /** An exercise as it goes into a workout: with the person's own rest and the sets of last time. */
 function fresh(exerciseId: string, where: Where): { id: string; exercise: ExerciseSnapshot; restSeconds: number | null; sets: NewSet[] } | null {
   const e = library.get().byId.get(exerciseId);
   if (!e) return null;
-  const pref = exercisePref(getStore(), exerciseId);
-  return {
-    id: randomUUID(),
-    exercise: {
-      exerciseId, name: e.name, type: e.type, equipment: e.equipment, primaryMuscle: e.primaryMuscle, secondaryMuscles: e.secondaryMuscles,
-      bodyweightFactor: e.bodyweightFactor, loadEntry: pref.loadEntry ?? e.loadEntry,
-    },
-    restSeconds: pref.restSeconds ?? settings.get().defaultRestSeconds,
-    sets: prefill(lastSets(exerciseId, where), randomUUID),
-  };
+  return { id: randomUUID(), exercise: snapshot(e), restSeconds: usualRest(exerciseId), sets: prefill(lastSets(exerciseId, where), randomUUID) };
 }
 
 export function addExercises({ live }: Desk, ids: string[], superset = false): void {
@@ -63,13 +61,27 @@ export function repeatExercises({ live }: Desk, w: Workout): void {
     const { id: _id, sets, supersetGroup, restSeconds, note: _note, ...snapshot } = e;
     live.send({
       type: 'add_exercise', id: randomUUID(), exercise: { ...snapshot, name: known?.name ?? e.name }, supersetGroup,
-      restSeconds: restSeconds ?? exercisePref(getStore(), e.exerciseId).restSeconds ?? settings.get().defaultRestSeconds, sets: prefill(sets, randomUUID),
+      restSeconds: restSeconds ?? usualRest(e.exerciseId), sets: prefill(sets, randomUUID),
+    });
+  }
+}
+
+/** The exercises of a routine with its targets. What it leaves open is filled in from last time. */
+export function fillFromRoutine({ live }: Desk, r: Routine): void {
+  const { session } = live.get();
+  if (!session) return;
+  for (const e of r.exercises) {
+    const known = library.get().byId.get(e.exerciseId);
+    if (!known) continue;
+    live.send({
+      type: 'add_exercise', id: randomUUID(), exercise: snapshot(known), supersetGroup: e.supersetGroup, note: e.note,
+      restSeconds: e.restSeconds ?? usualRest(e.exerciseId), sets: setsFromRoutine(e.sets, lastSets(e.exerciseId, session), randomUUID),
     });
   }
 }
 
 /** A, B, C by group, and the place inside it. Groups of one do not count. */
-export function supersetsOf(exercises: SessionExercise[]): Map<string, Superset> {
+export function supersetsOf(exercises: Pick<SessionExercise, 'id' | 'supersetGroup'>[]): Map<string, Superset> {
   const groups = Map.groupBy(exercises.filter((e) => e.supersetGroup !== null), (e) => e.supersetGroup);
   const out = new Map<string, Superset>();
   let n = 0;

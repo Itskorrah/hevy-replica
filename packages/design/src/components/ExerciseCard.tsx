@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { FigureSpec } from '../art/figure';
 import type { LoadEntry } from '../logic/setTable';
 import { radius, size, space, useTheme, type Colors } from '../theme';
 import { Icon } from '../ui/Icon';
@@ -8,7 +7,7 @@ import { Press } from '../ui/Press';
 import { Linked } from '../ui/Linked';
 import { T } from '../ui/T';
 import { Button, IconButton } from './Button';
-import { ExerciseFigure } from './ExerciseFigure';
+import { ExerciseFigure, type ExerciseArt } from './ExerciseFigure';
 
 export type Trend = 'up' | 'flat' | 'down';
 export interface Superset {
@@ -20,7 +19,7 @@ export interface Superset {
 }
 interface Props {
   name: string;
-  figure?: FigureSpec;
+  figure?: ExerciseArt;
   /** One dumbbell or both. Shown as a sign beside the name, because the number alone cannot say it. */
   load?: LoadEntry;
   loadLabel?: string;

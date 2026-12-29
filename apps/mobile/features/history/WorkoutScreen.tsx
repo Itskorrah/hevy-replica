@@ -12,6 +12,7 @@ import { notify } from '../../lib/notice';
 import { useFormat } from '../../lib/use';
 import { MediaViewer, useMedia } from '../shared/MediaViewer';
 import { Screen } from '../shell/Screen';
+import { fromWorkout as routineOf, useEditRoutine } from '../routines/useEditRoutine';
 import { repeat, useStart } from '../workout/useStart';
 import { Muscles } from './Muscles';
 import { SetList } from './SetList';
@@ -34,6 +35,7 @@ function Own({ w }: { w: Workout }) {
   const { countWarmups } = useResource(settings);
   const media = useMedia(w.media);
   const { start, dialog } = useStart();
+  const routine = useEditRoutine();
   const [menu, setMenu] = useState(false);
   const [ask, setAsk] = useState<'delete' | 'unsaved' | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -86,6 +88,7 @@ function Own({ w }: { w: Workout }) {
         <Sheet open title={w.title} onClose={() => setMenu(false)}>
           <ListRow title={t('history.edit')} icon="edit" onPress={wantEdit} />
           <ListRow title={t('history.repeat')} detail={t('history.repeat.detail')} icon="history" onPress={() => { setMenu(false); start(repeat(w)); }} />
+          <ListRow title={t('history.toRoutine')} icon="train" onPress={() => { setMenu(false); routine.edit(routineOf(w)); }} />
           <ListRow title={t('history.delete')} icon="trash" danger onPress={() => { setMenu(false); setAsk('delete'); }} />
         </Sheet>
       )}
@@ -97,6 +100,7 @@ function Own({ w }: { w: Workout }) {
         open={ask === 'unsaved'} title={t('edit.found.title')} message={t('edit.found.detail', { title: unsaved?.title || t('workout.untitled') })} confirm={t('edit.found.continue')} cancel={t('common.cancel')}
         onConfirm={() => edit(false)} onCancel={() => setAsk(null)} extra={{ label: t('edit.found.drop'), onPress: () => edit(true) }}
       />
+      {routine.dialog}
       {dialog}
       <MediaViewer media={w.media} id={open} onClose={() => setOpen(null)} />
     </Screen>

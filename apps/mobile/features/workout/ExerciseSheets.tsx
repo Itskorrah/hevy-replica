@@ -15,7 +15,7 @@ import { useResource } from '../../lib/live';
 import { notify } from '../../lib/notice';
 import { useFormat } from '../../lib/use';
 import { TimePad } from '../shared/TimePad';
-import { supersetsOf } from './add';
+import { supersetsOf, usualRest } from './add';
 import { useDesk } from './desk';
 import { WeightPad } from './PlateSheet';
 import type { Ask } from './Sheets';
@@ -40,6 +40,8 @@ export function Menu({ session, e, onAsk, onSort }: { session: Session; e: Sessi
   const { showRpe } = useResource(settings);
   const note = useResource(pinned).get(e.exerciseId);
   const past = kind === 'past';
+  const plan = kind === 'routine';
+  const ranged = e.sets.some((s) => s.range);
   const ask = (next: Extract<Ask, { exerciseId: string }>['kind']) => () => onAsk({ kind: next, exerciseId: e.id });
   const group = supersetsOf(session.exercises).get(e.id);
   const loaded = e.type === 'weight_reps' && e.equipment !== 'resistance_band';
@@ -60,8 +62,9 @@ export function Menu({ session, e, onAsk, onSort }: { session: Session; e: Sessi
       <ListRow title={t('workout.menu.note')} icon="note" onPress={ask('note')} />
       <ListRow title={t('workout.menu.pinned')} detail={note} icon="pin" onPress={ask('pinned')} />
       {e.equipment === 'dumbbell' && <ListRow kind="toggle" title={t('workout.menu.perSide')} detail={t('workout.menu.perSide.detail')} icon="train" on={perSide} onChange={setLoad} />}
-      {counted && <ListRow kind="toggle" title={t('workout.menu.rpe')} detail={t('workout.menu.rpe.detail')} icon="pulse" on={showRpe} onChange={(on) => changeSettings({ showRpe: on })} />}
-      {e.bodyweightFactor > 0 && !past && <ListRow title={t('workout.menu.bodyWeight')} icon="body" onPress={ask('bodyWeight')} />}
+      {plan && counted && <ListRow kind="toggle" title={t('routine.range')} detail={t('routine.range.detail')} icon="trendUp" on={ranged} onChange={(range) => void live.send({ type: 'reps_as', exerciseId: e.id, range })} />}
+      {!plan && counted && <ListRow kind="toggle" title={t('workout.menu.rpe')} detail={t('workout.menu.rpe.detail')} icon="pulse" on={showRpe} onChange={(on) => changeSettings({ showRpe: on })} />}
+      {e.bodyweightFactor > 0 && kind === 'live' && <ListRow title={t('workout.menu.bodyWeight')} icon="body" onPress={ask('bodyWeight')} />}
       <ListRow title={t('workout.menu.remove')} icon="trash" danger onPress={() => (e.sets.some((s) => isLogged(s, e.type)) ? onAsk({ kind: 'remove', exerciseId: e.id }) : (onAsk(null), remove(e)))} />
     </Sheet>
   );
@@ -163,14 +166,14 @@ export const MAX_REST_S = 3600;
 
 export function RestTime({ e, onClose }: OfExercise) {
   const f = useFormat();
-  const { live } = useDesk();
+  const { live, kind } = useDesk();
   const choose = (seconds: number) => {
     live.send({ type: 'edit_exercise', id: e.id, values: { restSeconds: seconds } });
-    // The next workout starts with the same rest.
-    saveExercisePref(getStore(), e.exerciseId, { restSeconds: seconds });
+    // The next workout starts with the same rest. In a routine it is only the rest of that routine.
+    if (kind !== 'routine') saveExercisePref(getStore(), e.exerciseId, { restSeconds: seconds });
     onClose();
   };
-  return <RestPicker title={t('workout.restFor', { name: e.name })} value={e.restSeconds ?? 0} onChoose={choose} onClose={onClose} hint={t('workout.restFor.detail', { time: f.clock(settings.get().defaultRestSeconds) })} />;
+  return <RestPicker title={t('workout.restFor', { name: e.name })} value={e.restSeconds ?? (kind === 'routine' ? usualRest(e.exerciseId) : 0)} onChoose={choose} onClose={onClose} hint={kind === 'routine' ? undefined : t('workout.restFor.detail', { time: f.clock(settings.get().defaultRestSeconds) })} />;
 }
 
 export function RestPicker({ title, value, hint, onChoose, onClose }: { title: string; value: number; hint?: string; onChoose: (seconds: number) => void; onClose: () => void }) {

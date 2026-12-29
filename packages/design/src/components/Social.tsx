@@ -5,10 +5,9 @@ import { Icon } from '../ui/Icon';
 import { Press } from '../ui/Press';
 import { T } from '../ui/T';
 import type { Muscle } from '../art/body';
-import type { FigureSpec } from '../art/figure';
 import { BodyDiagram, type Load } from './BodyDiagram';
 import { IconButton } from './Button';
-import { ExerciseFigure } from './ExerciseFigure';
+import { ExerciseFigure, type ExerciseArt } from './ExerciseFigure';
 import { Skeleton } from './Feedback';
 
 interface AvatarProps { name: string; uri?: string; big?: boolean }
@@ -88,7 +87,7 @@ interface PostProps {
   /** Muscles worked, drawn front and back when there is no photo. */
   muscles?: Partial<Record<Muscle, Load>>;
   musclesLabel?: string;
-  exercises: { name: string; /** "4 sets". */ sets: string; figure?: FigureSpec; record?: boolean }[];
+  exercises: { name: string; /** "4 sets". */ sets: string; figure?: ExerciseArt; record?: boolean }[];
   more?: number;
   media?: Media[];
   liked?: boolean;

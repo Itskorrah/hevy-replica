@@ -3,19 +3,23 @@ import {
   isImprovement, localDateOf, muscleSets, recordEvents, type Exercise, type MuscleSets, type RecordEvent, type Workout,
 } from '@log/core';
 import { getCalendars, getLocales } from 'expo-localization';
-import type { FigureSpec } from '@log/design/figure';
-import { allExercises, exerciseUse } from '../db/exercises';
+import type { ExerciseArt } from '@log/design';
+import { allExercises, exerciseUse, ownMedia } from '../db/exercises';
 import { allPinnedNotes } from '../db/notes';
+import { allFolders, allRoutines, routineUse } from '../db/routines';
 import { countWorkouts, exerciseSessions, type ExerciseSession } from '../db/workouts';
 import { getStore, settings } from './boot';
 import { formatter } from './format';
 import { resource } from './live';
+import { mediaFile } from './media';
 import { sessionStore } from './session';
 
 /** The workout in progress. */
 export const live = sessionStore(getStore);
 /** An earlier workout that is being changed. */
 export const past = sessionStore(getStore, 'past');
+/** A routine in the editor. */
+export const planned = sessionStore(getStore, 'routine');
 
 export const format = resource(() => {
   const place = getLocales()[0];
@@ -37,6 +41,25 @@ export const exerciseUses = resource(() => exerciseUse(getStore()));
 
 /** The pinned note of each exercise that has one. */
 export const pinned = resource(() => allPinnedNotes(getStore()));
+
+export const routines = resource(() => {
+  const list = allRoutines(getStore());
+  return { list, byId: new Map(list.map((r) => [r.id, r])), folders: allFolders(getStore()) };
+});
+/** When each routine was last done, and how long it took. */
+export const routineUses = resource(() => routineUse(getStore()));
+
+/** The photo or video of each own exercise, once its file is on this phone. */
+const ownPictures = resource(() => new Map([...ownMedia(getStore())].flatMap(([id, m]) => {
+  const file = [mediaFile(m, true), ...(m.kind === 'image' ? [mediaFile(m)] : [])].find((f) => f.exists);
+  return file ? [[id, { uri: file.uri }] as const] : [];
+})));
+/** Call after an own exercise, or its picture, changed. */
+export function libraryChanged(): void {
+  ownPictures.refresh();
+  records.clear();
+  library.refresh();
+}
 
 /** Goes up whenever saved training changes, for everything worked out from it. */
 let version = 0;
@@ -72,16 +95,23 @@ export function trainingChanged(): void {
   records.clear();
   exerciseUses.refresh();
   pinned.refresh();
+  routineUses.refresh();
   training.refresh();
+}
+/** Call after anything may have come from another phone. */
+export function everythingChanged(): void {
+  libraryChanged();
+  routines.refresh();
+  trainingChanged();
 }
 settings.subscribe(() => {
   records.clear();
   format.refresh();
 });
 
-export function figureOf(exerciseId: string): FigureSpec | undefined {
+export function figureOf(exerciseId: string): ExerciseArt | undefined {
   const slug = library.get().byId.get(exerciseId)?.slug;
-  return slug ? figures[slug] : undefined;
+  return slug ? figures[slug] : ownPictures.get().get(exerciseId);
 }
 
 export const today = () => localDateOf(new Date());

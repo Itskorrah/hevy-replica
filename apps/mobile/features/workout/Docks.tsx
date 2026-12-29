@@ -35,16 +35,17 @@ export function KeypadDock({ session, edit, onLog, onPlates }: { session: Sessio
     field === 'weight' ? t(e.loadEntry === 'per_side' ? 'keypad.perHand' : e.type === 'bodyweight_plus' ? 'keypad.added' : e.type === 'bodyweight_minus' ? 'keypad.assist' : 'keypad.unit', { unit })
     : field === 'distance' ? unit
     : field === 'count' ? t(library.get().byId.get(e.exerciseId)?.metric === 'floors' ? 'keypad.floors' : 'keypad.steps')
+    : kind === 'routine' && set.range && field === 'reps' ? t('keypad.repsFrom')
     : t(`keypad.${field}`);
   const last = matchPrevious(e.sets, lastSets(e.exerciseId, session))[e.sets.indexOf(set)];
-  const hints: KeypadHint[] = last ? [{ label: t('keypad.last', { value: f.set(last, e.type) }), onPress: () => editor.fill(last) }] : [];
+  const hints: KeypadHint[] = last && !(kind === 'routine' && set.range) ? [{ label: t('keypad.last', { value: f.set(last, e.type) }), onPress: () => editor.fill(last) }] : [];
   const next = editor.after(edit);
-  // An earlier workout has no ticks, so there is nothing to log.
-  const done = set.done || kind === 'past';
+  // Only today's workout has ticks. Elsewhere there is nothing to log.
+  const done = set.done || kind !== 'live';
   return (
     <View style={{ paddingBottom: insets.bottom, backgroundColor: c.bg }}>
       <Keypad
-        field={field} title={title} decimal={f.decimal} step={stepFor(field === 'rpe' ? 'reps' : field, unit)} hints={hints}
+        field={field === 'repsTo' ? 'reps' : field} title={title} decimal={f.decimal} step={stepFor(field === 'rpe' || field === 'repsTo' ? 'reps' : field, unit)} hints={hints}
         rpe={set.rpe as Rpe | null} onRpe={(v) => editor.rate(v)}
         rest={session.rest && session.rest.endsAt > now ? clock(secondsLeft(session.rest.endsAt, now)) : undefined}
         onKey={editor.press}

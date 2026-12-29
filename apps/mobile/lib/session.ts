@@ -65,12 +65,13 @@ export function sessionStore(open: () => Store, slot: Slot = 'current') {
     },
     discard: (): boolean => store(() => clearSession(open(), slot), null),
     /** The finished workout is written and the running one removed in one step: there is never both or neither. */
-    complete(workout: Workout, source?: 'phone' | 'manual'): boolean {
+    complete(workout: Workout, { source, also }: { source?: 'phone' | 'manual'; /** Written with it, such as the routine it changed. */ also?: () => void } = {}): boolean {
       const { session } = get();
       if (!session) return false;
       const completedAt = Object.fromEntries(session.exercises.flatMap((e) => e.sets).flatMap((s) => (s.completedAt === null ? [] : [[s.id, s.completedAt]])));
       return store(() => atomically(open(), () => {
         saveWorkout(open(), workout, { completedAt, source });
+        also?.();
         clearSession(open(), slot);
       }), null, workout.id);
     },

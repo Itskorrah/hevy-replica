@@ -17,9 +17,11 @@ export interface ColumnOptions {
   loadEntry?: LoadEntry;
   rpe?: boolean;
   metric?: 'steps' | 'floors';
+  /** Reps may be a range, which needs more room. */
+  ranges?: boolean;
 }
 
-const W = { weight: 88, reps: 60, rpe: 46, time: 108, distance: 92, count: 92 } as const;
+const W = { weight: 88, reps: 60, range: 92, rpe: 46, time: 108, distance: 92, count: 92 } as const;
 
 /** The fields each exercise type logs, in the order the keypad walks through them. */
 export function columnsFor(type: ExerciseType, o: ColumnOptions): Column[] {
@@ -33,7 +35,7 @@ export function columnsFor(type: ExerciseType, o: ColumnOptions): Column[] {
       : o.loadEntry === 'per_side' ? { key: 'set.perHand', vars: { unit } }
       : { text: unit },
   };
-  const reps: Column = { key: 'reps', width: W.reps, heading: { key: 'set.reps' } };
+  const reps: Column = { key: 'reps', width: o.ranges ? W.range : W.reps, heading: { key: 'set.reps' } };
   const time: Column = { key: 'time', width: W.time, heading: { key: 'set.time' } };
   const distance: Column = { key: 'distance', width: W.distance, heading: { text: o.distanceUnit } };
   const rpe: Column[] = o.rpe ? [{ key: 'rpe', width: W.rpe, heading: { key: 'set.rpe' } }] : [];

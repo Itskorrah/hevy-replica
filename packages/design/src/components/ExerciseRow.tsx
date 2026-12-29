@@ -1,18 +1,17 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type { FigureSpec } from '../art/figure';
 import { radius, size, space, useTheme } from '../theme';
 import { Icon } from '../ui/Icon';
 import { Press } from '../ui/Press';
 import { T } from '../ui/T';
-import { ExerciseFigure } from './ExerciseFigure';
+import { ExerciseFigure, type ExerciseArt } from './ExerciseFigure';
 
 interface Props {
   id: string;
   name: string;
   /** The muscle it trains most. */
   detail: string;
-  figure?: FigureSpec;
+  figure?: ExerciseArt;
   /** Leave out where rows are not chosen but opened. */
   checked?: boolean;
   /** "12 times", in the library. */

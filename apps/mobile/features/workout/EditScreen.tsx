@@ -76,7 +76,7 @@ function Edit({ session, failed }: { session: Session; failed: boolean }) {
     const workout = toWorkout(now, { now: getStore().now(), title: now.title.trim() || suggested, localDate, bodyWeightKg, visibility: settings.get().defaultWorkoutVisibility });
     const touched = [...(old?.exercises ?? []), ...workout.exercises];
     const before = recordsNow(touched);
-    if (!past.complete(workout, 'manual')) return setSaveFailed(true);
+    if (!past.complete(workout, { source: 'manual' })) return setSaveFailed(true);
     trainingChanged();
     router.back();
     notify(t(recordsNow(touched) === before ? 'edit.saved' : 'edit.records'));

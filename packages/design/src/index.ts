@@ -31,6 +31,8 @@ export * from './components/CalendarGrid';
 export * from './components/Social';
 export * from './components/MediaTiles';
 export * from './components/Cards';
+export * from './components/Routine';
+export * from './components/LetterIndex';
 export { LineChart, type LineSeries } from './charts/LineChart';
 export { BarChart, PairedBars, SplitBars } from './charts/Bars';
 export { RadarChart } from './charts/RadarChart';

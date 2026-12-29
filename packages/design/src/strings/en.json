@@ -1,6 +1,7 @@
 {
   "set.column": "Set",
   "set.reps": "Reps",
+  "set.repsAs": "Reps. Switch between a number and a range",
   "set.rpe": "RPE",
   "set.last": "Last",
   "set.time": "Time",

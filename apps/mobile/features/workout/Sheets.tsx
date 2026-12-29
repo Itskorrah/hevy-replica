@@ -1,8 +1,8 @@
-import { canLog, elapsedMs, isLogged, lastSetAt, type Session, type SetType } from '@log/core';
+import { canLog, elapsedMs, isLogged, lastSetAt, routineChanges, type Session, type SetType } from '@log/core';
 import { Button, ListRow, Sheet, T } from '@log/design';
 import type { ReactNode } from 'react';
 import { alertsExplained, askAlerts } from '../../lib/alerts';
-import { today } from '../../lib/data';
+import { routines, today } from '../../lib/data';
 import { Muscles } from '../history/Muscles';
 import { WorkoutSettingsSheet } from '../settings/WorkoutSettings';
 import { findSet } from '../../lib/editor';
@@ -16,7 +16,7 @@ import { PlateSheet } from './PlateSheet';
 export type Ask =
   | { kind: 'menu' | 'note' | 'pinned' | 'rest' | 'remove' | 'superset' | 'warmup' | 'bodyWeight'; exerciseId: string }
   | { kind: 'mark' | 'plates'; setId: string }
-  | { kind: 'finish' | 'nothing' | 'discard' | 'limit' | 'clock' | 'alerts' | 'forgotten' | 'body' | 'settings' };
+  | { kind: 'finish' | 'nothing' | 'discard' | 'limit' | 'clock' | 'alerts' | 'forgotten' | 'body' | 'settings' | 'routine' };
 
 interface Props {
   session: Session;
@@ -24,6 +24,8 @@ interface Props {
   onAsk: (ask: Ask | null) => void;
   /** `endedAt` for a workout that was forgotten. */
   onFinish: (endedAt?: number) => void;
+  /** The answer to whether the routine takes over what was changed. */
+  onRoutine?: (update: boolean) => void;
   onDiscard: () => void;
   onRemoveSet: (setId: string) => void;
   onSort: () => void;
@@ -34,7 +36,7 @@ interface Props {
 const TYPES: SetType[] = ['normal', 'warmup', 'failure', 'drop'];
 
 /** Every question of the logger on one sheet, so one can follow another without the sheet closing in between. */
-export function Sheets({ session, ask, onAsk, onFinish, onDiscard, onRemoveSet, onSort, onWeighed }: Props) {
+export function Sheets({ session, ask, onAsk, onFinish, onRoutine, onDiscard, onRemoveSet, onSort, onWeighed }: Props) {
   const { live, kind } = useDesk();
   const remove = useRemove();
   const close = () => onAsk(null);
@@ -65,8 +67,23 @@ export function Sheets({ session, ask, onAsk, onFinish, onDiscard, onRemoveSet, 
     case 'limit': return <Question title={t('workout.limit.title')} text={t('workout.limit.detail')} onClose={close}><Button label={t('common.goBack')} full onPress={close} /></Question>;
     case 'body': return <Sheet open title={t('workout.muscles')} onClose={close}><Body><Muscles exercises={session.exercises.map((x) => ({ ...x, sets: x.sets.filter((s) => isLogged(s, x.type)) }))} /></Body></Sheet>;
     case 'settings': return <WorkoutSettingsSheet onClose={close} />;
-    case 'nothing': return kind === 'past' ? (
-      <Question title={t('edit.nothing.title')} text={t('edit.nothing.detail')} onClose={close}><Button label={t('common.goBack')} full onPress={close} /></Question>
+    case 'routine': {
+      const r = routines.get().byId.get(session.routineId ?? '');
+      if (!r) return null;
+      const { exercises, sets } = routineChanges(r, session.exercises);
+      const list = [
+        exercises.added && t('routine.more.exercises', { count: exercises.added }), exercises.removed && t('routine.less.exercises', { count: exercises.removed }),
+        sets.added && t('routine.more.sets', { count: sets.added }), sets.removed && t('routine.less.sets', { count: sets.removed }),
+      ].filter(Boolean).join(', ');
+      return (
+        <Question title={t('routine.update.title', { title: r.title })} text={list || t('routine.update.order')} onClose={close}>
+          <Button label={t('routine.update.yes')} full onPress={() => onRoutine?.(true)} />
+          <Button label={t('routine.update.no')} variant="neutral" full onPress={() => onRoutine?.(false)} />
+        </Question>
+      );
+    }
+    case 'nothing': return kind !== 'live' ? (
+      <Question title={t(kind === 'routine' ? 'routine.nothing.title' : 'edit.nothing.title')} text={t(kind === 'routine' ? 'routine.nothing.detail' : 'edit.nothing.detail')} onClose={close}><Button label={t('common.goBack')} full onPress={close} /></Question>
     ) : (
       <Question title={t('workout.nothing.title')} text={t('workout.nothing.detail')} onClose={close}>
         <Button label={t('common.goBack')} full onPress={close} />

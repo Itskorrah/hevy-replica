@@ -1,15 +1,15 @@
-import { isClockOver, isForgotten, isLogged, lengthS, sessionTotals, type Clock, type Session } from '@log/core';
+import { isClockOver, isForgotten, isLogged, lengthS, routineChanges, sessionTotals, type Clock, type Session } from '@log/core';
 import { BodyDiagram, Button, Chip, clock as showClock, IconButton, Press, space, T, useNow, useTheme, WorkoutFigures } from '@log/design';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { bodyWeightOn } from '../../db/body';
 import { getStore, settings } from '../../lib/boot';
-import { live, muscleLoads, today } from '../../lib/data';
+import { live, muscleLoads, routines, today } from '../../lib/data';
 import { t } from '../../lib/i18n';
 import { useResource } from '../../lib/live';
 import { useFormat, useWorkout } from '../../lib/use';
@@ -36,6 +36,7 @@ function Logger({ session, failed }: { session: Session; failed: boolean }) {
   const [ask, setAsk] = useState<Ask | null>(null);
   const weigh = () => bodyWeightOn(getStore(), today());
   const [bodyWeightKg, setBodyWeight] = useState(weigh);
+  const ended = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const check = () => {
@@ -56,8 +57,18 @@ function Logger({ session, failed }: { session: Session; failed: boolean }) {
     if (e.translationY > 60 || e.velocityY > 800) scheduleOnRN(minimise);
   });
   const goSave = (endedAt?: number) => {
+    const now = live.get().session;
+    // Deleted meanwhile, on this phone or another: then there is nothing to ask.
+    const routine = now && routines.get().byId.get(now.routineId ?? '');
+    ended.current = endedAt;
+    if (routine && routineChanges(routine, now.exercises).structure) setAsk({ kind: 'routine' });
+    else leave(false);
+  };
+  const leave = (structure: boolean) => {
     setAsk(null);
-    if (live.send({ type: 'finish', endedAt })) router.push('/workout/save');
+    if (!live.send({ type: 'finish', endedAt: ended.current })) return;
+    if (structure) live.send({ type: 'update_routine', structure });
+    router.push('/workout/save');
   };
   const finish = () => {
     editor.close();
@@ -98,7 +109,7 @@ function Logger({ session, failed }: { session: Session; failed: boolean }) {
           <View style={!large && { flex: 1 }}><Button label={t('workout.settings')} icon="settings" variant="neutral" full onPress={open({ kind: 'settings' })} /></View>
           <View style={!large && { flex: 1 }}><Button label={t('workout.discard')} variant="danger" full onPress={open({ kind: 'discard' })} /></View>
         </>}
-        ask={ask} onAsk={setAsk} onFinish={goSave} onDiscard={discard} onWeighed={() => setBodyWeight(weigh())}
+        ask={ask} onAsk={setAsk} onFinish={goSave} onRoutine={leave} onDiscard={discard} onWeighed={() => setBodyWeight(weigh())}
       />
     </View>
   );

@@ -8,11 +8,11 @@ import { openAccount } from '../db/profile';
 import { exchange, type Answer, type Page, type Server } from '../db/sync';
 import { countWorkouts } from '../db/workouts';
 import { getStore, settings } from './boot';
-import { trainingChanged } from './data';
+import { everythingChanged, libraryChanged } from './data';
 import type { TextKey } from './i18n';
 import { keychain } from './keychain';
 import { resource } from './live';
-import { mediaServer, sendMedia } from './mediaBackup';
+import { fetchOwnPictures, mediaServer, sendMedia } from './mediaBackup';
 
 const url = process.env.EXPO_PUBLIC_SERVER_URL;
 const key = process.env.EXPO_PUBLIC_SERVER_KEY;
@@ -70,11 +70,12 @@ export function backUp(): Promise<void> {
         if (!data.session) return say({ backup: 'expired' });
         if (await exchange(getStore(), server(deviceId()))) {
           settings.refresh();
-          trainingChanged();
+          everythingChanged();
         }
         // Files go last: numbers are small and matter more. Each one that arrives queues its workout again.
         mediaServer({ client: client(), userId: data.session.user.id });
         if (await sendMedia()) again = true;
+        if (await fetchOwnPictures()) libraryChanged();
         say({ backup: 'done' });
       } catch (error) {
         console.warn('Backup', error);

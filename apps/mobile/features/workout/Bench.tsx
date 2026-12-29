@@ -38,12 +38,13 @@ interface Props {
   ask: Ask | null;
   onAsk: Dispatch<SetStateAction<Ask | null>>;
   onFinish: (endedAt?: number) => void;
+  onRoutine?: (update: boolean) => void;
   onDiscard: () => void;
   onWeighed: () => void;
 }
 
 /** The exercises of a workout and everything that can be done with them: for the one being logged and for changing an earlier one. */
-export function Bench({ session, failed, bodyWeightKg, top, end, dock, ask, onAsk, onFinish, onDiscard, onWeighed }: Props) {
+export function Bench({ session, failed, bodyWeightKg, top, end, dock, ask, onAsk, onFinish, onRoutine, onDiscard, onWeighed }: Props) {
   const { large } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -123,6 +124,11 @@ export function Bench({ session, failed, bodyWeightKg, top, end, dock, ask, onAs
       pinnedNote: (exerciseId) => question({ kind: 'pinned', exerciseId }),
       rest: (exerciseId) => question({ kind: 'rest', exerciseId }),
       open: (id) => { editor.close(); router.push({ pathname: '/exercises/[id]', params: { id } }); },
+      reps(exerciseId) {
+        editor.close();
+        const e = live.get().session?.exercises.find((x) => x.id === exerciseId);
+        if (e) live.send({ type: 'reps_as', exerciseId, range: !e.sets.some((s) => s.range) });
+      },
       sort() {
         editor.close();
         if ((live.get().session?.exercises.length ?? 0) < 2) return;
@@ -173,7 +179,7 @@ export function Bench({ session, failed, bodyWeightKg, top, end, dock, ask, onAs
           <View style={{ flex: 1, width: '100%', maxWidth: size.readable, alignSelf: 'center' }}>
             <SortList
               header={<T kind="small" color="textMuted" style={{ paddingHorizontal: size.gutter, paddingVertical: space[3] }}>{t('workout.sort.hint')}</T>}
-              items={session.exercises.map((e) => ({ id: e.id, title: e.name, detail: t('workout.sort.sets', { done: e.sets.filter((s) => isLogged(s, e.type)).length, count: e.sets.length }), superset: supersets.get(e.id) }))}
+              items={session.exercises.map((e) => ({ id: e.id, title: e.name, detail: desk.kind === 'routine' ? t('history.sets', { count: e.sets.length }) : t('workout.sort.sets', { done: e.sets.filter((s) => isLogged(s, e.type)).length, count: e.sets.length }), superset: supersets.get(e.id) }))}
               onMove={(id, to) => desk.live.send({ type: 'move_exercise', id, to })}
               onPass={() => { if (settings.get().vibrate) void Haptics.selectionAsync(); }}
             />
@@ -200,7 +206,7 @@ export function Bench({ session, failed, bodyWeightKg, top, end, dock, ask, onAs
                   watch={session.watch && e.sets.some((s) => s.id === session.watch?.setId) ? session.watch : null}
                 />
               ))}
-              {!session.exercises.length && <EmptyState icon="train" title={t('workout.empty.title')} detail={t('workout.empty.detail')} />}
+              {!session.exercises.length && <EmptyState icon="train" title={t(desk.kind === 'routine' ? 'routine.empty' : 'workout.empty.title')} detail={t(desk.kind === 'routine' ? 'routine.empty.detail' : 'workout.empty.detail')} />}
               <View style={{ paddingHorizontal: size.gutter, gap: space[2] }}>
                 <Button label={t('workout.add')} icon="plus" full onPress={() => { desk.editor.close(); router.push({ pathname: '/exercises/pick', params: { desk: desk.kind } }); }} />
                 <View style={{ flexDirection: large ? 'column' : 'row', gap: space[2] }}>{end}</View>
@@ -219,7 +225,7 @@ export function Bench({ session, failed, bodyWeightKg, top, end, dock, ask, onAs
         {desk.kind === 'live' && sorting === null && !edit && <TipBar session={session} inset={bottom ? 0 : insets.bottom} />}
         {bottom}
       </View>
-      <Sheets session={session} ask={ask} onAsk={onAsk} onFinish={onFinish} onDiscard={onDiscard} onRemoveSet={actions.remove} onSort={actions.sort} onWeighed={onWeighed} />
+      <Sheets session={session} ask={ask} onAsk={onAsk} onFinish={onFinish} onRoutine={onRoutine} onDiscard={onDiscard} onRemoveSet={actions.remove} onSort={actions.sort} onWeighed={onWeighed} />
     </>
   );
 }

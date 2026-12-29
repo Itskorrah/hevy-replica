@@ -1,11 +1,13 @@
-import { localDateIn, toWorkout, type Session } from '@log/core';
-import { Button, ConfirmDialog, size, useTheme } from '@log/design';
+import { localDateIn, routineAfter, toWorkout, usesRange, type Session } from '@log/core';
+import { Button, ConfirmDialog, ListGroup, ListRow, size, useTheme } from '@log/design';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, View } from 'react-native';
+import { randomUUID } from 'expo-crypto';
 import { bodyWeightOn } from '../../db/body';
+import { saveRoutine } from '../../db/routines';
 import { getStore, settings } from '../../lib/boot';
-import { live, trainingChanged } from '../../lib/data';
+import { live, routines, trainingChanged } from '../../lib/data';
 import { t } from '../../lib/i18n';
 import { suggestTitle } from '../../lib/title';
 import { useWorkout } from '../../lib/use';
@@ -37,6 +39,9 @@ function Save({ session }: { session: Session }) {
   const localDate = localDateIn(session.startedAt, session.timeZone);
   const bodyWeightKg = useMemo(() => bodyWeightOn(getStore(), localDate), [localDate]);
 
+  const routine = routines.get().byId.get(session.routineId ?? '');
+  const update = session.finishing?.routine ?? { structure: false, values: true };
+
   const back = () => {
     if (live.send({ type: 'reopen' })) router.back();
   };
@@ -50,7 +55,10 @@ function Save({ session }: { session: Session }) {
   }, [router]);
   const save = () => {
     const workout = toWorkout(session, { now: getStore().now(), title: session.title.trim() || suggested, localDate, bodyWeightKg, visibility: settings.get().defaultWorkoutVisibility });
-    if (!live.complete(workout)) return setFailed(true);
+    const after = routine && routineAfter(routine, session.exercises, update, randomUUID);
+    const changed = after !== routine;
+    if (!live.complete(workout, { also: () => { if (after && changed) saveRoutine(getStore(), after); } })) return setFailed(true);
+    if (changed) routines.refresh();
     trainingChanged();
     router.replace({ pathname: '/workout/done/[id]', params: { id: workout.id } });
   };
@@ -63,6 +71,9 @@ function Save({ session }: { session: Session }) {
     <Screen title={t('save.title')} onBack={back} end={<SaveButton onPress={save} />}>
       {failed && <SaveFailed onRetry={save} />}
       <Details session={session} suggested={suggested} bodyWeightKg={bodyWeightKg} />
+      {routine && !routine.exercises.every(usesRange) && (
+        <ListGroup><ListRow kind="toggle" title={t('routine.values')} detail={t('routine.values.detail', { title: routine.title })} on={update.values} onChange={(values) => void live.send({ type: 'update_routine', values })} /></ListGroup>
+      )}
       <View style={{ paddingHorizontal: size.gutter }}><Button label={t('workout.discard')} variant="danger" full onPress={() => setDiscarding(true)} /></View>
       <ConfirmDialog
         open={discarding} title={t('workout.discard.title')} message={t('workout.discard.detail')} confirm={t('workout.discard')} cancel={t('workout.keep')} destructive

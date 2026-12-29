@@ -1,11 +1,13 @@
 import {
   addDays, distance, parseDecimal, shownDistance, shownKg, shownWeight, weight,
-  type DistanceUnit, type ExerciseType, type RecordKind, type SetValues, type ValueField, type WeightUnit,
+  type DistanceUnit, type ExerciseType, type RecordKind, type RepRange, type SetValues, type ValueField, type WeightUnit,
 } from '@log/core';
 import { t, type TextKey } from './i18n';
 
 /** Fields as the set table names them. */
 export type FieldKey = 'weight' | 'reps' | 'rpe' | 'time' | 'distance' | 'count';
+/** A set of a routine can ask for a range instead of a number. */
+type Planned = SetValues & { range?: RepRange | null };
 export const STORED: Record<Exclude<FieldKey, 'rpe'>, ValueField> = { weight: 'weight', reps: 'reps', time: 'durationS', distance: 'distance', count: 'customMetric' };
 export const FIELD: Record<ValueField, Exclude<FieldKey, 'rpe'>> = { weight: 'weight', reps: 'reps', durationS: 'time', distance: 'distance', customMetric: 'count' };
 
@@ -41,7 +43,9 @@ export function formatter({ locale, decimal, group, clock24, weightUnit, distanc
       : key === 'rpe' ? set.rpe : set[STORED[key]] as number | null;
     return n === null ? '' : String(n);
   };
-  const cell = (set: SetValues, key: FieldKey, type: ExerciseType): string | null => {
+  const goal = ({ min, max }: RepRange): string | null => (min === null && max === null ? null : `${min ?? ''}–${max ?? ''}`);
+  const cell = (set: Planned, key: FieldKey, type: ExerciseType): string | null => {
+    if (key === 'reps' && set.range && set.reps === null) return goal(set.range);
     const text = raw(set, key, type);
     return text === '' ? null : key === 'time' ? clock(Number(text)) : text.replace('.', decimal);
   };
@@ -49,11 +53,13 @@ export function formatter({ locale, decimal, group, clock24, weightUnit, distanc
     const [h, m, rest] = [Math.floor(s / 3600), Math.floor((s % 3600) / 60), Math.round(s % 60)];
     return [h && t('say.hours', { count: h }), m && t('say.minutes', { count: m }), (rest || s < 60) && t('say.seconds', { count: rest })].filter(Boolean).join(' ');
   };
-  const spoken = (set: SetValues, key: FieldKey, type: ExerciseType): string | undefined => {
+  const spokenGoal = ({ min, max }: RepRange) => t('say.range', { from: min ?? '…', to: max ?? '…' });
+  const spoken = (set: Planned, key: FieldKey, type: ExerciseType): string | undefined => {
     const text = cell(set, key, type);
     if (text === null) return undefined;
     if (key === 'time') return spokenTime(set.durationS ?? 0);
     if (key === 'weight') return t(`say.${weightUnit}`, { n: text });
+    if (key === 'reps' && set.range && set.reps === null) return spokenGoal(set.range);
     if (key === 'reps') return t('say.reps', { count: set.reps ?? 0 });
     if (key === 'distance') return t(`say.${distanceUnitFor(type)}`, { n: text });
     return text;
@@ -62,7 +68,7 @@ export function formatter({ locale, decimal, group, clock24, weightUnit, distanc
   const oneKg = (kg: number) => `${plain(shownKg(kg, weightUnit))} ${weightUnit}`;
 
   return {
-    weightUnit, decimal, distanceUnitFor, raw, cell, spoken, clock, totalKg, oneKg, plain, spokenTime,
+    weightUnit, decimal, distanceUnitFor, raw, cell, spoken, goal, clock, totalKg, oneKg, plain, spokenTime,
     whole: big, count: (n: number) => plain(Math.round(n * 10) / 10),
     /** Digits on the keypad back to a stored value. An empty field clears it. */
     parse(key: Exclude<FieldKey, 'rpe'>, text: string, type: ExerciseType): Partial<SetValues> {

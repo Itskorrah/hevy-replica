@@ -17,13 +17,15 @@ interface Props {
   body?: ReactNode;
   /** Kept above the bottom edge, outside the scrolling content. */
   footer?: ReactNode;
+  /** False where the footer already leads back to the running workout. */
+  bar?: boolean;
   contentStyle?: ScrollViewProps['contentContainerStyle'];
 }
 
 /** A header over scrolling content: the frame of nearly every screen. One column of readable width on a tablet. */
-export function Screen({ title, big, onBack, end, children, body, footer, contentStyle }: Props) {
+export function Screen({ title, big, onBack, end, children, body, footer, bar = true, contentStyle }: Props) {
   const { c } = useTheme();
-  const running = useWorkoutElsewhere() && !!onBack;
+  const running = useWorkoutElsewhere() && !!onBack && bar;
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>

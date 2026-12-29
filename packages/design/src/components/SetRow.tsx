@@ -232,15 +232,20 @@ export const SetRow = memo(function SetRow({ set, columns, layout, focused, draf
 });
 
 /** The headings above the rows. Hidden in block layout, where every field carries its own label. */
-export function SetTableHead({ columns, layout, tick = true, watch }: { columns: Column[]; layout: TableLayout; tick?: boolean; watch?: boolean }) {
+export function SetTableHead({ columns, layout, tick = true, watch, onReps }: { columns: Column[]; layout: TableLayout; tick?: boolean; watch?: boolean; /** In a routine: switches between a number and a range. */ onReps?: () => void }) {
   const { s } = useTheme();
   if (layout.mode === 'blocks') return null;
   return (
-    <View style={styles.head} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={[styles.head, onReps && styles.headTall]} accessibilityElementsHidden={!onReps} importantForAccessibility={onReps ? 'auto' : 'no-hide-descendants'}>
       <T kind="caption" color="textMuted" align="center" style={{ width: MARK_WIDTH }} maxFontSizeMultiplier={TABLE_MAX_SCALE}>{s('set.column')}</T>
       {layout.mode === 'table' && <T kind="caption" color="textMuted" numberOfLines={1} style={styles.last} maxFontSizeMultiplier={TABLE_MAX_SCALE}>{tick ? s('set.last') : ''}</T>}
       {watch && layout.mode === 'table' && <View style={{ width: WATCH_WIDTH }} />}
-      {columns.map((col, i) => (
+      {columns.map((col, i) => col.key === 'reps' && onReps ? (
+        <Press key={col.key} onPress={onReps} accessibilityLabel={s('set.repsAs')} style={[styles.headPress, { width: layout.widths[i] }]}>
+          <T kind="caption" maxFontSizeMultiplier={TABLE_MAX_SCALE}>{s('set.reps')}</T>
+          <Icon name="down" size={12} />
+        </Press>
+      ) : (
         <T key={col.key} kind="caption" color="textMuted" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={TABLE_MAX_SCALE} style={{ width: layout.widths[i] }}>
           {'text' in col.heading ? col.heading.text : s(col.heading.key, col.heading.vars)}
         </T>
@@ -254,6 +259,8 @@ export function SetTableHead({ columns, layout, tick = true, watch }: { columns:
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: size.rowSet },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 24 },
+  headTall: { minHeight: size.touch },
+  headPress: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   grow: { flex: 1 },
   shrink: { flexShrink: 1 },
   bold: { fontFamily: 'SofiaSans-Bold' },
