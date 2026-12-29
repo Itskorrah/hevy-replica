@@ -127,6 +127,7 @@ create table public.user_settings (
   later_sets_follow boolean not null default true,
   plate_calculator boolean not null default true,
   timer_sound text not null default 'default' check (char_length(timer_sound) <= 40),
+  vibrate boolean not null default true,
   timer_volume text not null default 'high' check (timer_volume in ('off', 'low', 'normal', 'high')),
   tick_volume text not null default 'normal' check (tick_volume in ('off', 'low', 'normal', 'high')),
   pr_volume text not null default 'normal' check (pr_volume in ('off', 'low', 'normal', 'high')),
@@ -1515,12 +1516,15 @@ where r.user_id = (select auth.uid())
 
 -- Where a kind lives. No row for a kind the server does not know.
 create function private.sync_target(p_kind text)
-returns table (table_name text, key_column text, unique_key text)
+returns table (table_name text, key_column text, unique_key text, key_type text)
 language sql immutable set search_path = '' as $$
-  select t.table_name, t.key_column, t.unique_key from (values
+  select t.table_name, t.key_column, t.unique_key, case p_kind when 'measurement' then 'date' else 'uuid' end from (values
     ('settings', 'user_settings', null, 'user_id'),
     ('profile_private', 'profile_private', null, 'user_id'),
     ('exercise_pref', 'exercise_prefs', 'exercise_id', 'user_id, exercise_id'),
+    ('pinned_note', 'pinned_notes', 'id', 'id'),
+    ('equipment_profile', 'equipment_profiles', 'id', 'id'),
+    ('measurement', 'body_measurements', 'measured_on', 'user_id, measured_on'),
     ('workout', 'workouts', 'id', 'id')
   ) as t (kind, table_name, key_column, unique_key) where t.kind = p_kind
 $$;
@@ -1540,7 +1544,7 @@ declare
 begin
   select * into strict target from private.sync_target(p_kind);
   execute format('select to_jsonb(r) from public.%I r where r.user_id = $1', target.table_name)
-          || case when target.key_column is null then '' else format(' and r.%I = $2::uuid', target.key_column) end
+          || case when target.key_column is null then '' else format(' and r.%I = $2::%s', target.key_column, target.key_type) end
     into doc using p_user, p_key;
   if doc is null then return null; end if;
   doc := jsonb_build_object('kind', p_kind, 'key', p_key, 'rev', doc -> 'rev', 'edited_at', doc -> 'edited_at',
@@ -1551,6 +1555,9 @@ begin
         select jsonb_agg(to_jsonb(s) - array['user_id', 'workout_exercise_id', 'position', 'created_at', 'updated_at'] order by s.position)
         from public.workout_sets s where s.workout_exercise_id = e.id), '[]')) order by e.position)
       from public.workout_exercises e where e.workout_id = p_key::uuid), '[]'));
+    doc := jsonb_set(doc, '{content,media}', coalesce((
+      select jsonb_agg(to_jsonb(m) - array['user_id', 'workout_id', 'position', 'created_at', 'updated_at'] order by m.position)
+      from public.workout_media m where m.workout_id = p_key::uuid), '[]'));
   end if;
   return doc;
 end $$;
@@ -1599,6 +1606,18 @@ begin
     from jsonb_array_elements(p_content -> 'exercises') x (doc)
     cross join lateral jsonb_array_elements(x.doc -> 'sets') with ordinality y (doc, n)
     cross join lateral jsonb_populate_record(null::public.workout_sets, y.doc) r;
+    -- An app version without photos sends no list and leaves them alone.
+    if p_content ? 'media' then
+      if exists (select 1 from jsonb_array_elements(p_content -> 'media') x (doc), unnest(array[x.doc ->> 'storage_path', x.doc ->> 'thumbnail_path']) path
+                 where path is not null and not starts_with(path, p_user || '/' || p_key || '/')) then
+        raise exception 'a file of another workout' using errcode = 'insufficient_privilege';
+      end if;
+      delete from public.workout_media where workout_id = p_key::uuid;
+      insert into public.workout_media (id, user_id, workout_id, kind, storage_path, thumbnail_path, width, height, position)
+      select r.id, p_user, p_key::uuid, r.kind, r.storage_path, r.thumbnail_path, r.width, r.height, x.n - 1
+      from jsonb_array_elements(p_content -> 'media') with ordinality x (doc, n)
+      cross join lateral jsonb_populate_record(null::public.workout_media, x.doc) r;
+    end if;
   end if;
   return new_rev;
 end $$;
@@ -1648,9 +1667,12 @@ begin
     raise exception 'cannot be deleted' using errcode = 'invalid_parameter_value';
   end if;
   if current is null then
+    -- Deleted twice: the later decision counts, or an edit made between the two would bring the item back.
+    update public.sync_tombstones t set deleted_at = greatest(t.deleted_at, edited)
+      where t.user_id = p_user and t.kind = v_kind and t.entity_key = v_key;
     return jsonb_build_object('status', 'ok', 'rev', server_rev);
   end if;
-  execute format('delete from public.%I where user_id = $1 and %I = $2::uuid', target.table_name, target.key_column) using p_user, v_key;
+  execute format('delete from public.%I where user_id = $1 and %I = $2::%s', target.table_name, target.key_column, target.key_type) using p_user, v_key;
   -- The time of the decision, not of its arrival, is what a later edit is compared with.
   update public.sync_tombstones t set deleted_at = edited
     where t.user_id = p_user and t.kind = v_kind and t.entity_key = v_key returning t.rev into server_rev;
@@ -1710,6 +1732,9 @@ begin
     select 'settings' as kind, 'me' as key, x.rev, false as gone from public.user_settings x where x.user_id = me and x.rev > p_since
     union all select 'profile_private', 'me', x.rev, false from public.profile_private x where x.user_id = me and x.rev > p_since
     union all select 'exercise_pref', x.exercise_id::text, x.rev, false from public.exercise_prefs x where x.user_id = me and x.rev > p_since
+    union all select 'pinned_note', x.id::text, x.rev, false from public.pinned_notes x where x.user_id = me and x.rev > p_since
+    union all select 'equipment_profile', x.id::text, x.rev, false from public.equipment_profiles x where x.user_id = me and x.rev > p_since
+    union all select 'measurement', x.measured_on::text, x.rev, false from public.body_measurements x where x.user_id = me and x.rev > p_since
     union all select 'workout', x.id::text, x.rev, false from public.workouts x where x.user_id = me and x.rev > p_since
     union all select x.kind, x.entity_key, x.rev, true from public.sync_tombstones x where x.user_id = me and x.rev > p_since
   ), page as (select * from changed order by rev limit p_limit)

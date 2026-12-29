@@ -1,5 +1,7 @@
 // Typed view of the tables in migrations.ts. test/schema.test.ts fails if the two drift apart.
-import type { BarKind, DistanceUnit, Equipment, ExerciseType, LoadEntry, Muscle, Session, SetType, WeightUnit } from '@log/core';
+import type {
+  Bar, BarKind, DistanceUnit, Equipment, ExerciseType, LoadEntry, Media, Muscle, PlateStock, Rounding, Session, SetType, Visibility, WarmupStep, WeightUnit,
+} from '@log/core';
 import { integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const meta = sqliteTable('meta', {
@@ -38,12 +40,13 @@ export const userSettings = sqliteTable('user_settings', {
   laterSetsFollow: integer('later_sets_follow', { mode: 'boolean' }).notNull(),
   plateCalculator: integer('plate_calculator', { mode: 'boolean' }).notNull(),
   timerSound: text('timer_sound').notNull(),
+  vibrate: integer('vibrate', { mode: 'boolean' }).notNull(),
   timerVolume: text('timer_volume').notNull(),
   tickVolume: text('tick_volume').notNull(),
   prVolume: text('pr_volume').notNull(),
-  warmupSteps: text('warmup_steps', { mode: 'json' }).$type<unknown[]>().notNull(),
-  rounding: text('rounding', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
-  defaultWorkoutVisibility: text('default_workout_visibility').notNull(),
+  warmupSteps: text('warmup_steps', { mode: 'json' }).$type<WarmupStep[]>().notNull(),
+  rounding: text('rounding', { mode: 'json' }).$type<Partial<Rounding>>().notNull(),
+  defaultWorkoutVisibility: text('default_workout_visibility').$type<Visibility>().notNull(),
   showHeartRateDefault: integer('show_heart_rate_default', { mode: 'boolean' }).notNull(),
   showOnGymPages: integer('show_on_gym_pages', { mode: 'boolean' }).notNull(),
   backUpProgressPhotos: integer('back_up_progress_photos', { mode: 'boolean' }).notNull(),
@@ -161,7 +164,7 @@ export const workouts = sqliteTable('workouts', {
   localDate: text('local_date').notNull(),
   durationS: integer('duration_s').notNull(),
   bodyWeightKg: real('body_weight_kg'),
-  visibility: text('visibility').notNull().default('private'),
+  visibility: text('visibility').$type<Visibility>().notNull().default('private'),
   showHeartRate: integer('show_heart_rate', { mode: 'boolean' }).notNull().default(false),
   showOnGymPage: integer('show_on_gym_page', { mode: 'boolean' }).notNull().default(false),
   gymId: text('gym_id'),
@@ -188,6 +191,17 @@ export const workoutExercises = sqliteTable('workout_exercises', {
   supersetGroup: integer('superset_group'),
   restSeconds: integer('rest_seconds'),
   notes: text('notes'),
+});
+
+export const workoutMedia = sqliteTable('workout_media', {
+  id: text('id').primaryKey(),
+  workoutId: text('workout_id').notNull(),
+  kind: text('kind').$type<Media['kind']>().notNull(),
+  width: integer('width'),
+  height: integer('height'),
+  position: integer('position').notNull(),
+  storagePath: text('storage_path'),
+  thumbnailPath: text('thumbnail_path'),
 });
 
 export const workoutSets = sqliteTable('workout_sets', {
@@ -249,8 +263,8 @@ export const equipmentProfiles = sqliteTable('equipment_profiles', {
   preset: text('preset').notNull().default('custom'),
   isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
   equipment: text('equipment', { mode: 'json' }).$type<string[]>().notNull().default([]),
-  bars: text('bars', { mode: 'json' }).$type<unknown[]>().notNull().default([]),
-  plates: text('plates', { mode: 'json' }).$type<unknown[]>().notNull().default([]),
+  bars: text('bars', { mode: 'json' }).$type<Bar[]>().notNull().default([]),
+  plates: text('plates', { mode: 'json' }).$type<PlateStock[]>().notNull().default([]),
   dumbbells: text('dumbbells', { mode: 'json' }).$type<unknown[]>().notNull().default([]),
   editedAt: integer('edited_at').notNull(),
   rev: integer('rev').notNull().default(0),

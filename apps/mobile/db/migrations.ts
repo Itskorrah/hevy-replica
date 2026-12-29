@@ -206,5 +206,28 @@ CREATE TABLE session (
 CREATE TABLE session_commands (id TEXT PRIMARY KEY NOT NULL, applied_at INTEGER NOT NULL);
 `;
 
-export const MIGRATIONS: Migration[] = [{ version: 1, sql: v1 }];
+/** Milestone 2: photos and videos, vibration, and a second workout being edited: a past one, apart from the running one. */
+const v2 = `
+CREATE TABLE workout_media (
+  id TEXT PRIMARY KEY NOT NULL,
+  workout_id TEXT NOT NULL REFERENCES workouts(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, width INTEGER, height INTEGER, position INTEGER NOT NULL,
+  -- Null until the file is on the server.
+  storage_path TEXT, thumbnail_path TEXT
+);
+CREATE INDEX workout_media_workout ON workout_media (workout_id, position);
+
+ALTER TABLE user_settings ADD COLUMN vibrate INTEGER NOT NULL DEFAULT 1;
+
+CREATE TABLE session_2 (
+  id TEXT PRIMARY KEY NOT NULL CHECK (id IN ('current', 'past')),
+  document TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO session_2 SELECT id, document, updated_at FROM session;
+DROP TABLE session;
+ALTER TABLE session_2 RENAME TO session;
+`;
+
+export const MIGRATIONS: Migration[] = [{ version: 1, sql: v1 }, { version: 2, sql: v2 }];
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

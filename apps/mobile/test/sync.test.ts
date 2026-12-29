@@ -205,6 +205,19 @@ describe.skipIf(!havePostgres)('sync against the real schema', () => {
       { weight: 2, arbitrary: fc.record({ do: fc.constant('sync' as const), lose: fc.constantFrom('nothing', 'nothing', 'question', 'answer', 'page'), pushing: fc.option(change), pulling: fc.option(change) }) },
     ),
   });
+  it('keeps a workout deleted that was edited before the last of two deletions', async () => {
+    const [a, b, c] = [phone(), phone(), phone()];
+    const server = pg.server(await pg.account(), 3);
+    const w = logged('Push', 1);
+    saveWorkout(a, w);
+    for (const store of [a, b, c]) await exchange(store, server);
+    const at = a.clock.now + 60_000;
+    a.clock.now = at; deleteWorkout(a, w.id);
+    b.clock.now = at + 1000; saveWorkout(b, { ...w, title: 'Changed' });
+    c.clock.now = at + 2000; deleteWorkout(c, w.id);
+    for (const store of [a, c, b, a, b, c]) await exchange(store, server);
+    for (const store of [a, b, c]) expect(listWorkouts(store, { limit: 10 })).toEqual([]);
+  });
   it('leaves all phones equal and loses no workout, whatever happens in between', async () => {
     await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 5, maxLength: 40 }), async (steps) => {
       const phones = [phone(), phone(), phone()];

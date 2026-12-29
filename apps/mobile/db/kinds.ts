@@ -1,7 +1,7 @@
 import { eq, getTableColumns } from 'drizzle-orm';
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { Store } from './client';
-import { exercisePrefs, profilePrivate, userSettings, workouts } from './schema';
+import { bodyMeasurements, equipmentProfiles, exercisePrefs, pinnedNotes, profilePrivate, userSettings, workouts } from './schema';
 
 export type Kind =
   | 'settings' | 'profile_private' | 'exercise' | 'exercise_pref' | 'pinned_note' | 'folder' | 'routine' | 'workout'
@@ -15,6 +15,9 @@ export const PLACES: Partial<Record<Kind, Place>> = {
   settings: { table: userSettings, key: userSettings.id, rev: userSettings.rev, single: true },
   profile_private: { table: profilePrivate, key: profilePrivate.id, rev: profilePrivate.rev, single: true },
   exercise_pref: { table: exercisePrefs, key: exercisePrefs.exerciseId, rev: exercisePrefs.rev },
+  pinned_note: { table: pinnedNotes, key: pinnedNotes.id, rev: pinnedNotes.rev },
+  equipment_profile: { table: equipmentProfiles, key: equipmentProfiles.id, rev: equipmentProfiles.rev },
+  measurement: { table: bodyMeasurements, key: bodyMeasurements.measuredOn, rev: bodyMeasurements.rev },
   workout: { table: workouts, key: workouts.id, rev: workouts.rev },
 };
 

@@ -1,9 +1,9 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { fromWire, PLACES, readItem, toWire, type Kind } from './kinds';
 import { getMeta, setMeta } from './meta';
 import { acknowledge, isWaiting, pending, refuse, yielded, type Outgoing } from './outbox';
-import { exercises as exerciseTable, workoutExercises, workoutSets } from './schema';
+import { exercises as exerciseTable, workoutExercises, workoutMedia, workoutSets } from './schema';
 
 type Doc = Record<string, unknown>;
 export interface Change { mutation_id: string; kind: string; key: string; op: string; base_rev: number; edited_at: string; content: Doc | null }
@@ -30,6 +30,9 @@ function content(store: Store, kind: Kind, key: string): Doc | null {
       ...toWire(workoutExercises, e, ['workoutId', 'position']),
       sets: (sets.get(e.id) ?? []).map((s) => toWire(workoutSets, s, ['workoutExerciseId', 'position'])),
     })),
+    // Only files that have arrived. The workout is sent once more when another one has.
+    media: store.db.select().from(workoutMedia).where(and(eq(workoutMedia.workoutId, key), isNotNull(workoutMedia.storagePath))).orderBy(asc(workoutMedia.position)).all()
+      .map((m) => toWire(workoutMedia, m, ['workoutId', 'position'])),
   };
 }
 
@@ -37,11 +40,13 @@ function content(store: Store, kind: Kind, key: string): Doc | null {
 function apply(store: Store, item: Item): void {
   const place = PLACES[item.kind as Kind];
   if (!place) return;
-  const { exercises = [], ...own } = item.content as Doc & { exercises?: (Doc & { sets: Doc[] })[] };
+  const { exercises = [], media = [], ...own } = item.content as Doc & { exercises?: (Doc & { sets: Doc[] })[]; media?: Doc[] };
   const row = { ...fromWire(place.table, own), rev: item.rev, editedAt: Date.parse(item.edited_at) };
   // The key is in the content too, except for the kinds there is only one of. Those rows may not exist here yet.
   const key = place.single ? { id: 'me' } : {};
-  store.db.insert(place.table).values({ ...key, ...row }).onConflictDoUpdate({ target: place.key, set: row }).run();
+  // The server keeps the day an item was made to itself. Here it is the day of the edit that brought it.
+  const made = 'createdAt' in getTableColumns(place.table) ? { createdAt: row.editedAt } : {};
+  store.db.insert(place.table).values({ ...key, ...made, ...row }).onConflictDoUpdate({ target: place.key, set: row }).run();
   if (item.kind !== 'workout') return;
   store.db.delete(workoutExercises).where(eq(workoutExercises.workoutId, item.key)).run();
   exercises.forEach(({ sets, ...e }, position) => {
@@ -55,6 +60,11 @@ function apply(store: Store, item: Item): void {
     store.db.insert(workoutExercises).values(exercise).run();
     if (sets.length) store.db.insert(workoutSets).values(sets.map((s, i) => ({ ...fromWire(workoutSets, s), workoutExerciseId: exercise.id, position: i }) as typeof workoutSets.$inferInsert)).run();
   });
+  // What this phone has not sent yet is unknown to the server, and stays.
+  const unsent = store.db.select().from(workoutMedia).where(and(eq(workoutMedia.workoutId, item.key), isNull(workoutMedia.storagePath))).orderBy(asc(workoutMedia.position)).all();
+  store.db.delete(workoutMedia).where(eq(workoutMedia.workoutId, item.key)).run();
+  [...media.map((m) => fromWire(workoutMedia, m)), ...unsent]
+    .forEach((m, position) => store.db.insert(workoutMedia).values({ ...m, workoutId: item.key, position } as typeof workoutMedia.$inferInsert).run());
 }
 
 function remove(store: Store, kind: string, key: string): void {

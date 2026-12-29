@@ -428,6 +428,38 @@ select t.refused(format('select private.sync_write(%L, ''settings'', ''me'', now
 reset role;
 select t.ok((select count(*) = 3 from public.workouts where user_id = t.id('ann')), 'sync: someone else''s workout is untouched');
 
+-- Deleted on two phones, and edited on a third between the two.
+select t.be('fay'); set role authenticated;
+insert into t.a values ('twice', t.push('p1', 'm40', 'workout', t.id('fw40')::text, 'upsert', 0, '2026-06-01 10:00Z', t.doc('Gone', 5, 'bench', 'fg')));
+insert into t.a values ('twice 1', t.push('p1', 'm41', 'workout', t.id('fw40')::text, 'delete', 0, '2026-06-01 11:00Z'));
+insert into t.a values ('twice 3', t.push('p2', 'm42', 'workout', t.id('fw40')::text, 'delete', 0, '2026-06-01 13:00Z'));
+insert into t.a values ('twice 2', t.push('p2', 'm43', 'workout', t.id('fw40')::text, 'upsert', 0, '2026-06-01 12:00Z', t.doc('Back again', 5, 'bench', 'fg')));
+select t.ok((select v ->> 'kept' = 'server' and v -> 'item' = 'null'::jsonb from t.a where k = 'twice 2')
+  and (select count(*) = 0 from public.workouts where id = t.id('fw40')), 'sync: an edit from before the last deletion does not bring a workout back');
+reset role;
+
+-- Notes, plates, body weight and the files of a workout.
+select t.be('fay'); set role authenticated;
+insert into t.a values
+  ('note', t.push('p1', 'm30', 'pinned_note', t.id('fn')::text, 'upsert', 0, now(), jsonb_build_object('exercise_id', t.id('bench'), 'content', 'Seat on 4'))),
+  ('rack', t.push('p1', 'm31', 'equipment_profile', t.id('fr')::text, 'upsert', 0, now(), jsonb_build_object('name', 'Mine', 'is_default', true, 'bars', '[]'::jsonb, 'plates', '[]'::jsonb))),
+  ('weight', t.push('p1', 'm32', 'measurement', '2026-05-02', 'upsert', 0, now(), jsonb_build_object('measured_on', '2026-05-02', 'weight_kg', 78))),
+  ('weight again', t.push('p2', 'm33', 'measurement', '2026-05-02', 'upsert', 0, now() + interval '1 second', jsonb_build_object('measured_on', '2026-05-02', 'weight_kg', 77))),
+  ('media', t.push('p1', 'm34', 'workout', t.id('fw30')::text, 'upsert', 0, now(), t.doc('With a photo', 5, 'bench', 'fm') || jsonb_build_object('media', jsonb_build_array(
+    jsonb_build_object('id', t.id('fp'), 'kind', 'image', 'storage_path', t.id('fay') || '/' || t.id('fw30') || '/a.jpg', 'thumbnail_path', null, 'width', 1600, 'height', 1200))))),
+  ('stolen file', t.push('p1', 'm35', 'workout', t.id('fw31')::text, 'upsert', 0, now(), t.doc('Of someone else', 5, 'bench', 'fo') || jsonb_build_object('media', jsonb_build_array(
+    jsonb_build_object('id', t.id('fq'), 'kind', 'image', 'storage_path', t.id('ann') || '/' || t.id('w-private') || '/b.jpg', 'thumbnail_path', null, 'width', 1, 'height', 1)))));
+select t.ok((select bool_and(v ->> 'status' = 'ok') from t.a where k in ('note', 'rack', 'weight', 'weight again', 'media')), 'sync: notes, plates, body weight and photos are taken');
+select t.ok((select v ->> 'status' = 'refused' from t.a where k = 'stolen file'), 'sync: a workout cannot show a file of someone else');
+select t.ok((select count(*) = 1 and min(weight_kg) = 77 from public.body_measurements), 'sync: one weigh-in a day, and the later one counts');
+select t.ok((select string_agg(i ->> 'kind', ',' order by i ->> 'kind') like '%equipment_profile%measurement%pinned_note%' and bool_or(i -> 'content' -> 'media' -> 0 ->> 'width' = '1600')
+  from jsonb_array_elements(public.sync_pull(0) -> 'items') i), 'sync: another phone gets all of them');
+reset role;
+select t.be('bob'); set role authenticated;
+select t.ok((select count(*) = 0 from public.pinned_notes) and (select count(*) = 0 from public.equipment_profiles) and (select count(*) = 0 from public.body_measurements)
+  and (select count(*) = 0 from public.workout_media where storage_path like t.id('fay') || '%'), 'notes, plates, body weight and photos of others cannot be read');
+reset role;
+
 -- Someone else, and nobody.
 select t.be('bob'); set role authenticated;
 select t.ok((public.sync_pull(0) ->> 'items') not like '%Good%', 'sync: a pull holds only your own data');

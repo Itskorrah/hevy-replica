@@ -13,7 +13,7 @@ const DEFAULTS: Omit<Settings, keyof RegionDefaults | 'editedAt'> = {
   id: 'me', theme: 'system', locale: null, defaultRestSeconds: 90, previousValuesMode: 'any_workout',
   countWarmups: false, showRpe: false, smartSupersetScroll: true, keepAwake: true, livePrBanner: true,
   inlineStopwatch: true, laterSetsFollow: true, plateCalculator: true,
-  timerSound: 'default', timerVolume: 'high', tickVolume: 'normal', prVolume: 'normal',
+  timerSound: 'default', vibrate: true, timerVolume: 'high', tickVolume: 'normal', prVolume: 'normal',
   warmupSteps: [], rounding: {}, defaultWorkoutVisibility: 'private',
   showHeartRateDefault: false, showOnGymPages: false, backUpProgressPhotos: false, rev: 0,
 };
