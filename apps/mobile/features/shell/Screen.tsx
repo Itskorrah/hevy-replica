@@ -1,4 +1,4 @@
-import { Header, useTheme } from '@log/design';
+import { Header, size, useTheme } from '@log/design';
 import type { ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,21 +19,23 @@ interface Props {
   contentStyle?: ScrollViewProps['contentContainerStyle'];
 }
 
-/** A header over scrolling content: the frame of nearly every screen. */
+/** A header over scrolling content: the frame of nearly every screen. One column of readable width on a tablet. */
 export function Screen({ title, big, onBack, end, children, body, footer, contentStyle }: Props) {
   const { c } = useTheme();
   const running = useWorkoutElsewhere() && !!onBack;
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Header title={title} big={big} onBack={onBack} end={end} topInset={insets.top} />
-      {body ?? <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[{ gap: 16, paddingVertical: 12, paddingBottom: (onBack && !footer && !running ? insets.bottom : 0) + 32 }, contentStyle]}
-      >
-        {children}
-      </ScrollView>}
-      {footer}
+      <View style={{ flex: 1, width: '100%', maxWidth: size.readable, alignSelf: 'center' }}>
+        <Header title={title} big={big} onBack={onBack} end={end} topInset={insets.top} />
+        {body ?? <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[{ gap: 16, paddingVertical: 12, paddingBottom: (onBack && !footer && !running ? insets.bottom : 0) + 32 }, contentStyle]}
+        >
+          {children}
+        </ScrollView>}
+        {footer}
+      </View>
       {running && <View style={{ backgroundColor: c.surfaceRaised, paddingBottom: insets.bottom }}><WorkoutBar /></View>}
     </View>
   );
