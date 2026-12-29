@@ -58,7 +58,7 @@ def brief(document):
 
 
 subprocess.run(['xcrun', 'simctl', 'terminate', SIM, APP], capture_output=True)
-saved, stored, problems, writes, in_flight = {}, None, [], 0, 0
+saved, stored, problems, writes, in_flight, from_nothing = {}, None, [], 0, 0, 0
 started = time.time()
 for run in range(1, RUNS + 1):
     for end in ('', '-wal', '-shm'):  # the driver's own file, so an old journal is never read as a new one
@@ -83,6 +83,7 @@ for run in range(1, RUNS + 1):
         found = db.execute("SELECT document FROM session WHERE id = 'current'").fetchone()
         now = found[0] if found else None
         bad = []
+        from_nothing += run > 1 and not stored
         if run > 1 and not same(log[0][1], stored):
             bad.append(f'the app started from something else than was stored: {brief(stored)} became {brief(log[0][1])}')
         last = max(i for i, row in enumerate(log) if row[0] == 'after')
@@ -114,6 +115,6 @@ for run in range(1, RUNS + 1):
         problems.append((run, bad))
         print(f'run {run}: {bad}', flush=True)
     if run % 10 == 0:
-        print(f'{run} kills, {writes} writes confirmed, {in_flight} kills between a write and its confirmation, {len(saved)} workouts saved, {len(problems)} with a problem, {time.time() - started:.0f} s', flush=True)
+        print(f'{run} kills, {writes} writes confirmed, {in_flight} kills between a write and its confirmation, {len(saved)} workouts saved, {from_nothing} starts with no workout running, {len(problems)} with a problem, {time.time() - started:.0f} s', flush=True)
 print('NOTHING LOST' if not problems else f'{len(problems)} RUNS LOST SOMETHING')
 sys.exit(bool(problems))

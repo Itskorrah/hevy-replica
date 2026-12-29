@@ -105,6 +105,15 @@ Last updated: 2026-12-29, Stage 4, milestone M1 next.
 | D45 | 2026-12-29 | A surface's button writes one command file each into `Documents/commands/` | proven with the app killed; two writers cannot damage each other's files |
 | D46 | 2026-12-29 | **Owner's decision:** layouts follow the original: structure, set rows and steps. Colours, icons, drawings and wording stay ours | "as close as possible to a replica": switching costs nothing to learn. First tab is Home (a feed), columns are Set, Last, values, tick, a rest bar only while resting, a save screen before storing. Costs 2 taps per workout against our first design. The outbox no longer holds anything back |
 | D47 | 2026-12-29 | **Owner's decision:** go on to M1 before the Android alarm proof of M0 | visible progress first. Risk: a problem with Android shows up later. Do the proof before the rest alerts of M2 at the latest |
+| D48 | 2026-12-29 | Numbers use the phone's own separators, and weights show up to two decimals | 83.75 kg is a real load; "83.8" would be a wrong record |
+| D49 | 2026-12-29 | A running workout is stored with a `finishing` mark while the save screen is open | the save screen survives a kill, and an abandoned one leads back to the workout |
+| D50 | 2026-12-29 | The local server is Supabase's own tool in its native mode, without containers | no container program or licence, light on 8 GB. The mode is marked experimental; Docker runs the same project if it breaks |
+| D51 | 2026-12-29 | A workout that arrives with an exercise this phone does not know creates it, archived, from the workout's own snapshot | an older app version must never refuse or drop training |
+| D52 | 2026-12-29 | When an app version learns a new kind of item, it fetches everything again from the start | items it skipped before would otherwise be missing for good |
+| D53 | 2026-12-29 | Settings sync as one item for now; field by field follows with the settings screens in M4 | few settings exist, and the later edit wins |
+| D54 | 2026-12-29 | Settings a new account gets from the server carry the oldest possible date | choices made on the phone before sign-up win |
+| D55 | 2026-12-29 | A phone belongs to one account until sign-out exists (M4). Another account is refused, for sign-in and sign-up | mixing two people's training cannot be undone |
+| D56 | 2026-12-29 | Sign-up in M1 asks for email, password and date of birth only. Username, Apple, Google, forgotten password and legal texts follow in M4 | they need accounts, documents or decisions from the owner |
 
 ### Where we differ from the original on purpose
 

@@ -25,7 +25,7 @@ const client = (): SupabaseClient => {
   return (made ??= createClient(url, key, { auth: { storage: keychain, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }));
 };
 
-type Backup = 'busy' | 'done' | 'offline' | 'expired';
+type Backup = 'busy' | 'done' | 'offline' | 'failed' | 'expired';
 const now: { email: string | null; backup: Backup } = { email: null, backup: 'done' };
 /** Who is signed in, and how the backup is doing. */
 export const account = resource(() => ({ ...now, refused: refusedCount(getStore()), waiting: waiting(getStore()) - refusedCount(getStore()) }));
@@ -74,7 +74,8 @@ export function backUp(): Promise<void> {
         say({ backup: 'done' });
       } catch (error) {
         console.warn('Backup', error);
-        say({ backup: 'offline' });
+        // The server gives its errors a code. Without one the answer never came.
+        say({ backup: (error as { code?: string }).code ? 'failed' : 'offline' });
         again = false;
         if (AppState.currentState === 'active') retry = setTimeout(() => void backUp(), 30_000);
       }
@@ -92,7 +93,7 @@ export function startAccount(): void {
   });
   void auth.getSession().then(async ({ data }) => {
     const user = data.session?.user;
-    if (!user) return;
+    if (!user) return getMeta(getStore(), 'account_id') ? say({ backup: 'expired' }) : undefined;
     // Someone who left before saying what happens to the workouts here is not signed in.
     if (getMeta(getStore(), 'account_id') !== user.id) return leave();
     say({ email: user.email ?? '' });
@@ -134,6 +135,8 @@ export const leave = async (): Promise<void> => { await client().auth.signOut({ 
 type Outcome = { error: TextKey } | { mail: true } | { ask: number } | { joined: true };
 
 export async function createAccount(email: string, password: string, birthDate: string): Promise<Outcome> {
+  // A phone that already belongs to an account never gets a second one: it would mix two people's training.
+  if (getMeta(getStore(), 'account_id')) return { error: 'account.error.taken' };
   const { data, error } = await client().auth.signUp({ email, password });
   if (error) return { error: reason(error) };
   openAccount(getStore(), birthDate);

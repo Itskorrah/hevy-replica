@@ -3,7 +3,7 @@ import { Banner, Button, EmptyState, size, space, T, TextField } from '@log/desi
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
-import { createAccount } from '../../lib/account';
+import { account, createAccount } from '../../lib/account';
 import { today, training } from '../../lib/data';
 import { t, type TextKey } from '../../lib/i18n';
 import { useResource } from '../../lib/live';
@@ -18,6 +18,8 @@ const MIN_PASSWORD = 8;
 export function CreateScreen() {
   const router = useRouter();
   const { count } = useResource(training);
+  const { backup, refused } = useResource(account);
+  const safe = backup === 'done' && !refused;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [born, setBorn] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function CreateScreen() {
 
   if (state === 'young') return <Screen title={t('account.create')} onBack={back}><EmptyState icon="info" title={t('account.young.title')} detail={t('account.young.detail')} action={{ label: t('common.done'), onPress: back }} /></Screen>;
   if (state === 'mail') return <Screen title={t('account.create')} onBack={back}><EmptyState icon="info" title={t('account.mail.title')} detail={t('account.mail.detail', { email: email.trim() })} action={{ label: t('account.signIn'), onPress: () => router.replace('/account/sign-in') }} /></Screen>;
-  if (state === 'joined') return <Screen title={t('account.create')} onBack={back}><EmptyState icon="check" title={count ? t('account.joined', { count }) : t('account.joined.none')} detail={email.trim()} action={{ label: t('common.done'), onPress: back }} /></Screen>;
+  if (state === 'joined') return <Screen title={t('account.create')} onBack={back}><EmptyState icon="check" title={count && safe ? t('account.joined', { count }) : t('account.joined.none')} detail={safe ? email.trim() : refused ? t('account.refused', { count: refused }) : t('account.joined.later')} action={{ label: t('common.done'), onPress: back }} /></Screen>;
   const known = error === 'account.error.known';
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

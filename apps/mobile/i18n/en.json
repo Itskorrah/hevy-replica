@@ -267,6 +267,7 @@
   "account.joined": "{count} workouts are backed up",
   "account.joined_one": "1 workout is backed up",
   "account.joined.none": "Your account is ready",
+  "account.joined.later": "Your workouts are backed up as soon as there is a connection.",
   "account.add.title": "Add the workouts on this phone?",
   "account.add.detail": "There are {count} here. They will join the ones in your account.",
   "account.add.detail_one": "There is 1 here. It will join the ones in your account.",
@@ -294,5 +295,6 @@
   "account.expired": "Sign in again to go on backing up",
   "account.only.title": "Only on this phone",
   "account.only.detail": "Back up your training",
-  "account.only.link": "Only on this phone. Back it up"
+  "account.only.link": "Only on this phone. Back it up",
+  "account.failed": "The last backup did not work. Tap to try again"
 }

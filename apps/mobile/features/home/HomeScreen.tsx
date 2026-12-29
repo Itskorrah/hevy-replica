@@ -7,6 +7,8 @@ import { useWorkouts } from '../history/useWorkouts';
 import { WorkoutItem } from '../history/WorkoutItem';
 import { Screen } from '../shell/Screen';
 
+/** Otherwise a list holds its place when a workout is added, and the one just saved stays out of sight above. */
+export const NEWEST_ON_TOP = { disabled: true };
 export const Gap = () => <View style={{ height: 10 }} />;
 
 /** S05 before there are other people: your own workouts, newest first. */
@@ -23,7 +25,17 @@ export function HomeScreen() {
   return (
     <Screen
       title={t('tabs.home')} big
-      body={<FlashList data={workouts} keyExtractor={(w) => w.id} onEndReached={more} ItemSeparatorComponent={Gap} contentContainerStyle={{ paddingBottom: space[6] }} renderItem={({ item }) => <WorkoutItem workout={item} />} />}
+      body={
+        <FlashList
+          data={workouts}
+          keyExtractor={(w) => w.id}
+          onEndReached={more}
+          maintainVisibleContentPosition={NEWEST_ON_TOP}
+          ItemSeparatorComponent={Gap}
+          contentContainerStyle={{ paddingBottom: space[6] }}
+          renderItem={({ item }) => <WorkoutItem workout={item} />}
+        />
+      }
     />
   );
 }

@@ -30,7 +30,7 @@ export function sampleWorkouts(count: number): Workout[] {
       startedAt, endedAt: startedAt + durationS * 1000, timeZone: timeZone(), localDate: date, durationS, bodyWeightKg: 78,
       exercises: day.plan.map(([slug, from, step, reps, sets, restSeconds]) => {
         const e = bySlug.get(slug)!;
-        const kg = Math.round((from + step * Math.min(week, 60) - (i % 5 === 4 ? step * 3 : 0)) / 1.25) * 1.25;
+        const kg = Math.max(0, Math.round((from + step * Math.min(week, 60) - (i % 5 === 4 ? step * 3 : 0)) / 1.25) * 1.25);
         return {
           id: id(), exerciseId: e.id, name: e.name, type: e.type, equipment: e.equipment, primaryMuscle: e.primaryMuscle, secondaryMuscles: e.secondaryMuscles,
           bodyweightFactor: e.bodyweightFactor, loadEntry: e.loadEntry, supersetGroup: null, restSeconds, note: '',

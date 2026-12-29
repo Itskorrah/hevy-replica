@@ -1,4 +1,4 @@
-import { lengthS, sessionTotals, type RecordKind, type Session } from '@log/core';
+import { isLogged, lengthS, sessionTotals, type RecordKind, type Session } from '@log/core';
 import { Banner, BodyDiagram, Button, EmptyState, IconButton, size, space, T, useNow, useTheme, WorkoutFigures } from '@log/design';
 import { randomUUID } from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
@@ -119,9 +119,9 @@ function Logger({ session, failed }: { session: Session; failed: boolean }) {
   };
   const finish = () => {
     editor.close();
-    const sets = live.get().session?.exercises.flatMap((e) => e.sets) ?? [];
-    if (!sets.some((s) => s.done)) setAsk({ kind: 'nothing' });
-    else if (sets.some((s) => !s.done)) setAsk({ kind: 'finish' });
+    const sets = live.get().session?.exercises.flatMap((e) => e.sets.map((s) => isLogged(s, e.type))) ?? [];
+    if (!sets.includes(true)) setAsk({ kind: 'nothing' });
+    else if (sets.includes(false)) setAsk({ kind: 'finish' });
     else goSave();
   };
   const discard = () => {

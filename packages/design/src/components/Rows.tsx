@@ -176,40 +176,41 @@ export function TextField({ label, value, onChange, error, ok, hint, secure, mul
   const strong = focused || !!error;
   return (
     <View style={styles.fieldWrap}>
-      <View style={styles.fieldHead}>
-        <T kind="label" style={styles.text}>{label}</T>
+      <T kind="label">{label}</T>
+      <View>
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setFocused(false); onBlur?.(); }}
+          placeholder={placeholder}
+          placeholderTextColor={c.textMuted}
+          autoFocus={autoFocus}
+          maxLength={maxLength}
+          secureTextEntry={secure && !shown}
+          autoComplete={fill}
+          autoCorrect={fill ? false : undefined}
+          returnKeyType={onSubmit ? 'done' : undefined}
+          onSubmitEditing={onSubmit}
+          multiline={multiline}
+          keyboardType={keyboard}
+          autoCapitalize={keyboard === 'email-address' || secure ? 'none' : 'sentences'}
+          accessibilityLabel={[label, note].filter(Boolean).join('. ')}
+          cursorColor={c.text}
+          selectionColor={c.text}
+          style={[
+            { fontFamily: roles.body.fontFamily, fontSize: roles.body.fontSize, color: c.text, backgroundColor: c.surface, borderColor: error ? c.danger : focused ? c.focus : c.borderInput, borderWidth: strong ? 2 : 1, margin: strong ? 0 : 1, minHeight: (multiline ? 96 : 52) + (strong ? 2 : 0) },
+            styles.textField,
+            multiline && styles.multiline,
+            secure && styles.withButton,
+          ]}
+        />
         {secure && (
-          <Press onPress={() => setShown(!shown)} accessibilityRole="button" accessibilityLabel={s(shown ? 'field.hide' : 'field.show', { label })} hitSlop={space[3]}>
-            <T kind="label" color="textMuted">{s(shown ? 'field.hideShort' : 'field.showShort')}</T>
+          <Press onPress={() => setShown(!shown)} accessibilityLabel={s(shown ? 'field.hide' : 'field.show', { label })} style={styles.fieldButton}>
+            <T kind="label" color="textMuted" maxFontSizeMultiplier={1.6}>{s(shown ? 'field.hideShort' : 'field.showShort')}</T>
           </Press>
         )}
       </View>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        onFocus={() => setFocused(true)}
-        onBlur={() => { setFocused(false); onBlur?.(); }}
-        placeholder={placeholder}
-        placeholderTextColor={c.textMuted}
-        autoFocus={autoFocus}
-        maxLength={maxLength}
-        secureTextEntry={secure && !shown}
-        autoComplete={fill}
-        autoCorrect={fill ? false : undefined}
-        returnKeyType={onSubmit ? 'done' : undefined}
-        onSubmitEditing={onSubmit}
-        multiline={multiline}
-        keyboardType={keyboard}
-        autoCapitalize={keyboard === 'email-address' || secure ? 'none' : 'sentences'}
-        accessibilityLabel={[label, note].filter(Boolean).join('. ')}
-        cursorColor={c.text}
-        selectionColor={c.text}
-        style={[
-          { fontFamily: roles.body.fontFamily, fontSize: roles.body.fontSize, color: c.text, backgroundColor: c.surface, borderColor: error ? c.danger : focused ? c.focus : c.borderInput, borderWidth: strong ? 2 : 1, margin: strong ? 0 : 1 },
-          styles.textField,
-          multiline && styles.multiline,
-        ]}
-      />
       {note && (
         <View style={styles.fieldNote} accessibilityLiveRegion="polite">
           {(error || ok) && <Icon name={error ? 'warning' : 'check'} size={16} color={error ? 'danger' : 'success'} filled />}
@@ -238,8 +239,9 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 48, borderRadius: radius.md, borderWidth: 1, paddingStart: space[3], paddingEnd: 2 },
   input: { flex: 1, paddingVertical: space[2] },
   fieldWrap: { gap: 6 },
-  fieldHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  textField: { minHeight: 52, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[3] },
-  multiline: { minHeight: 96, textAlignVertical: 'top' },
+  withButton: { paddingEnd: 88 },
+  fieldButton: { position: 'absolute', end: 0, top: 0, bottom: 0, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: space[3] },
+  textField: { borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[3] },
+  multiline: { textAlignVertical: 'top' },
   fieldNote: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

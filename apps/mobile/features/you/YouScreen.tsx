@@ -13,7 +13,7 @@ import { useFormat } from '../../lib/use';
 import { BackupRow } from '../account/BackupRow';
 import { useWorkouts } from '../history/useWorkouts';
 import { WorkoutItem } from '../history/WorkoutItem';
-import { Gap } from '../home/HomeScreen';
+import { Gap, NEWEST_ON_TOP } from '../home/HomeScreen';
 import { Screen } from '../shell/Screen';
 
 const WEEKS = 12;
@@ -31,6 +31,7 @@ export function YouScreen() {
           data={workouts}
           keyExtractor={(w) => w.id}
           onEndReached={more}
+          maintainVisibleContentPosition={NEWEST_ON_TOP}
           ItemSeparatorComponent={Gap}
           contentContainerStyle={{ paddingBottom: space[6] }}
           ListHeaderComponent={<Top />}

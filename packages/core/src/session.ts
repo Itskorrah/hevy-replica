@@ -154,13 +154,17 @@ function change(s: Session, c: Command): Session {
 /** Active time without pauses. */
 export const elapsedMs = (s: Session, now: number): number => Math.max(0, (s.pausedAt ?? now) - s.startedAt - s.pausedMs);
 
+/** Nobody trains for longer: someone forgot to finish. The server takes no more either. */
+export const MAX_LENGTH_S = 24 * 3600;
 /** Seconds for the save screen: the length typed by hand, or what was measured until Finish. */
-export const lengthS = (s: Session, now: number): number => s.finishing?.durationS ?? Math.round(elapsedMs(s, s.finishing?.at ?? now) / 1000);
+export const lengthS = (s: Session, now: number): number => Math.min(MAX_LENGTH_S, s.finishing?.durationS ?? Math.round(elapsedMs(s, s.finishing?.at ?? now) / 1000));
 
 const logged = ({ done: _done, completedAt: _completedAt, target: _target, ...set }: SessionSet): LoggedSet => set;
-const lifted = (s: Session) => s.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => x.done).map(logged) }));
+/** Ticked, and still a set: its numbers can be emptied or mistyped after the tick. */
+export const isLogged = (set: SessionSet, type: SessionExercise['type']): boolean => set.done && canLog(set, type);
+const lifted = (s: Session) => s.exercises.map((e) => ({ ...e, sets: e.sets.filter((x) => isLogged(x, e.type)).map(logged) }));
 
-/** What the session becomes on Save. Sets that were not ticked are left out, and so are exercises without any. */
+/** What the session becomes on Save. Sets that were not ticked, or make no sense, are left out, and so are exercises without any. */
 export function toWorkout(s: Session, o: { now: number; title: string; localDate: string; bodyWeightKg: number | null }): Workout {
   const durationS = lengthS(s, o.now);
   // A length typed by hand moves the end. Otherwise pauses are part of the span, but not of the length.
@@ -175,5 +179,5 @@ export function toWorkout(s: Session, o: { now: number; title: string; localDate
 /** The figures above a running workout, and how many sets are still open. */
 export function sessionTotals(s: Session, options: TotalsOptions): Pick<Totals, 'volumeKg' | 'sets'> & { open: number } {
   const { volumeKg, sets } = workoutTotals(lifted(s), options);
-  return { volumeKg, sets, open: s.exercises.reduce((n, e) => n + e.sets.filter((x) => !x.done).length, 0) };
+  return { volumeKg, sets, open: s.exercises.reduce((n, e) => n + e.sets.filter((x) => !isLogged(x, e.type)).length, 0) };
 }

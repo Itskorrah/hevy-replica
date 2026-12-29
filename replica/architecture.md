@@ -73,7 +73,7 @@ Checked on 2026-12-28.
 | Android | no Java, SDK or emulator | install at the start of Stage 4 |
 | Node, pnpm | 24.21.0, installed | fits Expo's requirement `[V 1]` |
 | PostgreSQL | 14 was already running; 17.12 added for schema tests | the running server was not touched |
-| containers | none | needed for a full local Supabase, or its newer native mode |
+| containers | none | not needed: the local Supabase runs in its native mode (D50) |
 
 **Memory.** Google asks for 8 GB for Android Studio alone and 16 GB for Studio with the emulator `[V 21]`. On this Mac:
 
@@ -150,7 +150,7 @@ Items: settings, private profile, custom exercise, exercise preference, pinned n
 | case | rule |
 | --- | --- |
 | same item, one side changed | no conflict |
-| settings, measurement, private profile | merged field by field; the later edit of a field wins |
+| settings, measurement, private profile | merged field by field; the later edit of a field wins. Until M4 they sync as one item (D53) |
 | workout or routine changed on two devices | the later edit wins as a whole; the other version is kept 30 days in `sync_conflicts` and the app offers to restore it |
 | deleted on one device, edited on another | the later action wins |
 | two devices log different workouts at once | both are kept |
@@ -184,7 +184,7 @@ Snapshots and commands are small files in the shared app group. The database its
 
 - **You can log before signing up.** Without an account everything stays on the phone and no server record exists. Apple also asks for this where accounts are not essential `[V 6]`.
 - Signing up uploads what is there. Signing in to an existing account asks whether to add the workouts on this phone.
-- Each account has its own local file. Signing out with unsent changes warns first and keeps the file for the next sign-in.
+- Each account has its own local file. Until sign-out exists (M4), a phone holds one account and refuses another (D55). Signing out with unsent changes warns first and keeps the file for the next sign-in.
 - We do not create anonymous server users. They would cost storage, and Supabase does not clean them up by itself `[V 13]`.
 
 ## Calculations
@@ -259,11 +259,11 @@ Files follow the same rules. Every file path starts with its owner's ID.
 
 ### Verified on a real engine
 
-`sh replica/schema-test/run.sh` starts a separate PostgreSQL 17.12, applies the schema and runs 76 checks plus one with two writers at once. All pass `[T]`. They cover isolation between people, following, blocking, comments, billing, files and account deletion.
+`sh replica/schema-test/run.sh` starts a separate PostgreSQL 17.12, applies the schema and runs 100 checks plus one with two writers at once. All pass `[T]`. They cover isolation between people, following, blocking, comments, billing, files and account deletion.
 
 The tests found three real faults, now fixed: two missing indexes, and account deletion failing when a person's custom exercise was used in their own workout.
 
-**Not tested:** a real Supabase project. Its `auth` and `storage` schemas were replaced by small stand-ins, so the same checks must run again there in Stage 4 or 5.
+The same 100 checks also passed on a real local Supabase on 2026-12-29, with its own `auth` and `storage` parts `[T]`. **Not tested:** a hosted Supabase project; that is Stage 5.
 
 ## Privacy
 
@@ -821,8 +821,8 @@ Read on 2026-12-28.
 | the native target plugin works with the chosen Expo version | M0: **passed**, widget extension and watch app build inside the app |
 | Android's workout service keeps its timer on phones from several makers | M0, then real devices |
 | React Native keeps ticking a set under 100 ms | M1 |
-| Supabase's native local mode works on this Mac without containers | M1 |
-| the schema behaves the same on a real Supabase project | M1 |
+| Supabase's native local mode works on this Mac without containers | M1: confirmed 2026-12-29 |
+| the schema behaves the same on a real Supabase project | M1: confirmed on a local one 2026-12-29; a hosted one in Stage 5 |
 | what a free Apple account can and cannot test | M0 |
 | column layouts of other apps' export files | M4 |
 | Bluetooth heart rate and watch sync in a real gym | M10 |

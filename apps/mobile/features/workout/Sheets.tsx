@@ -1,5 +1,5 @@
 import type { Session, SessionExercise, SetType } from '@log/core';
-import { canLog } from '@log/core';
+import { canLog, isLogged } from '@log/core';
 import { Button, ListRow, Sheet, size, space, T, TextField } from '@log/design';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -51,7 +51,7 @@ export function Sheets({ session, ask, onAsk, onFinish, onDiscard }: Props) {
       </Question>
     );
     case 'finish': {
-      const open = session.exercises.flatMap((e) => e.sets.filter((s) => !s.done).map((s) => canLog(s, e.type)));
+      const open = session.exercises.flatMap((e) => e.sets.filter((s) => !isLogged(s, e.type)).map((s) => canLog(s, e.type)));
       const ready = open.filter(Boolean).length;
       return (
         <Question title={t('workout.open.title', { count: open.length })} text={ready === 0 ? t('workout.open.none', { count: open.length }) : ready < open.length ? t('workout.open.empty', { count: open.length - ready }) : t('workout.open.detail')} onClose={close}>

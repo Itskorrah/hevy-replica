@@ -48,7 +48,7 @@ interface HeaderProps {
 export function Header({ title, big, onBack, start, end, topInset = 0, scrolled }: HeaderProps) {
   const { c, s } = useTheme();
   return (
-    <View style={[styles.header, { backgroundColor: c.bg, paddingTop: topInset, borderBottomColor: scrolled ? c.border : 'transparent' }]}>
+    <View style={[styles.header, { backgroundColor: c.bg, minHeight: 56 + topInset, paddingTop: topInset, borderBottomColor: scrolled ? c.border : 'transparent' }]}>
       {onBack && <IconButton icon="back" label={s('header.back')} onPress={onBack} />}
       {start}
       <T kind={big ? 'heading' : 'title'} accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={1.8} style={[styles.headerTitle, (big || (!onBack && !start)) && styles.headerInset]}>{title}</T>
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   railTab: { minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2 },
   tabText: { fontSize: 13, lineHeight: 16 },
   badge: { position: 'absolute', top: 6, start: '55%', width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space[1], borderBottomWidth: StyleSheet.hairlineWidth },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[1], borderBottomWidth: StyleSheet.hairlineWidth },
   headerTitle: { flex: 1 },
   headerInset: { paddingStart: space[3] },
   headerEnd: { flexDirection: 'row', alignItems: 'center' },

@@ -183,3 +183,22 @@ describe('finishing', () => {
     expect(sessionTotals(s, { countWarmups: false, bodyWeightKg: null })).toEqual({ volumeKg: 640, sets: 1, open: 1 });
   });
 });
+
+describe('what counts as logged', () => {
+  const save = (s: Session, now = T0 + 60_000) => toWorkout(s, { now, title: 'Push', localDate: '2026-12-29', bodyWeightKg: null });
+  it('leaves out a ticked set that was emptied or mistyped afterwards, and counts it as open', () => {
+    const s = run(empty(), add('a'), tick('a1'), tick('a2'), tick('a3'),
+      { type: 'edit_set', at: T0, setId: 'a1', values: { reps: null }, follow: false }, { type: 'edit_set', at: T0, setId: 'a2', values: { weight: kg(8000) }, follow: false });
+    expect(save(s).exercises[0]!.sets.map((x) => x.id)).toEqual(['a3']);
+    expect(sessionTotals(s, { countWarmups: false, bodyWeightKg: null })).toMatchObject({ sets: 1, open: 2 });
+  });
+  it('keeps zero reps only on a set to failure', () => {
+    const zero = run(empty(), add('a'), { type: 'set_type', at: T0, setId: 'a1', to: 'failure' }, { type: 'edit_set', at: T0, setId: 'a1', values: { reps: 0 }, follow: false }, tick('a1'));
+    expect(save(zero).exercises[0]!.sets).toHaveLength(1);
+    expect(save(run(zero, { type: 'set_type', at: T0, setId: 'a1', to: 'normal' })).exercises).toEqual([]);
+  });
+  it('never makes a workout longer than a day, for someone who forgot to finish', () => {
+    const s = run(empty(), add('a'), tick('a1'), { type: 'finish', at: T0 + 60 * 3_600_000 });
+    expect(save(s).durationS).toBe(24 * 3600);
+  });
+});

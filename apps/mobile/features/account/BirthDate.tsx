@@ -18,7 +18,7 @@ export function BirthDate({ value, onChange }: { value: string | null; onChange:
   const show = () => {
     const from = value ?? draft;
     if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({ value: noon(from), mode: 'date', minimumDate: OLDEST, maximumDate: new Date(), onChange: (e, date) => { if (e.type === 'set' && date) onChange(localDateOf(date)); } });
+      DateTimePickerAndroid.open({ value: noon(from), mode: 'date', minimumDate: OLDEST, maximumDate: new Date(), onValueChange: (_e, date) => onChange(localDateOf(date)) });
     } else {
       setDraft(from);
       setOpen(true);
@@ -30,7 +30,7 @@ export function BirthDate({ value, onChange }: { value: string | null; onChange:
       {open && (
         <Sheet open title={t('account.born')} onClose={() => setOpen(false)} footer={<Button label={t('common.done')} full onPress={() => { onChange(draft); setOpen(false); }} />}>
           <View style={{ alignItems: 'center', paddingHorizontal: size.gutter }}>
-            <DateTimePicker value={noon(draft)} mode="date" display="spinner" themeVariant={scheme} minimumDate={OLDEST} maximumDate={new Date()} onChange={(_e, date) => { if (date) setDraft(localDateOf(date)); }} />
+            <DateTimePicker value={noon(draft)} mode="date" display="spinner" themeVariant={scheme} minimumDate={OLDEST} maximumDate={new Date()} onValueChange={(_e, date) => setDraft(localDateOf(date))} />
           </View>
         </Sheet>
       )}

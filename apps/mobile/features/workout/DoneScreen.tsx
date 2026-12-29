@@ -23,7 +23,7 @@ export function DoneScreen() {
   const f = useFormat();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { count } = useResource(training);
-  const { email } = useResource(account);
+  const { email, backup } = useResource(account);
   const { countWarmups } = useResource(settings);
   const [workout] = useState(() => getWorkout(getStore(), id));
   const [records] = useState(() => (workout ? recordsIn(workout).filter((r) => r.event.current) : []));
@@ -55,7 +55,7 @@ export function DoneScreen() {
         </ScrollView>
       </ScrollView>
       <View style={{ paddingHorizontal: size.gutter, width: '100%', maxWidth: size.readable, alignSelf: 'center', gap: space[2] }}>
-        {accountsExist && !email && <Button label={t('account.only.link')} variant="text" full onPress={() => { done(); router.push('/account/create'); }} />}
+        {accountsExist && !email && backup !== 'expired' && <Button label={t('account.only.link')} variant="text" full onPress={() => { done(); router.push('/account/create'); }} />}
         <Button label={t('common.done')} full onPress={done} />
       </View>
     </View>
