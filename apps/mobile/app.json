@@ -47,7 +47,48 @@
           "configureAndroidBackup": true
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "sounds": [
+            "./assets/sounds/rest_default_high.wav",
+            "./assets/sounds/rest_default_low.wav",
+            "./assets/sounds/rest_default_normal.wav",
+            "./assets/sounds/rest_gong_high.wav",
+            "./assets/sounds/rest_gong_low.wav",
+            "./assets/sounds/rest_gong_normal.wav",
+            "./assets/sounds/rest_pulse_high.wav",
+            "./assets/sounds/rest_pulse_low.wav",
+            "./assets/sounds/rest_pulse_normal.wav",
+            "./assets/sounds/rest_rise_high.wav",
+            "./assets/sounds/rest_rise_low.wav",
+            "./assets/sounds/rest_rise_normal.wav",
+            "./assets/sounds/rest_wood_high.wav",
+            "./assets/sounds/rest_wood_low.wav",
+            "./assets/sounds/rest_wood_normal.wav"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos and videos to add to your workouts and your progress.",
+          "cameraPermission": "Take photos and videos to add to your workouts and your progress.",
+          "microphonePermission": "Record sound with the videos you add to your workouts."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

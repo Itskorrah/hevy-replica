@@ -4,8 +4,8 @@ import { requireOptionalNativeModule } from 'expo';
 interface NativeSurfaces {
   showWorkout?(json: string): boolean;
   endWorkout?(): void;
-  startRest?(endsAt: number, title: string, detail: string): void;
-  stopRest?(): void;
+  startRest?(kind: number, endsAt: number, title: string, detail: string, sound: string): void;
+  stopRest?(kind: number): void;
 }
 
 /** Absent in builds made before the native code existed. */
@@ -24,11 +24,15 @@ export const showWorkout = (snapshot: WorkoutSnapshot): boolean => native?.showW
 
 export const endWorkout = (): void => native?.endWorkout?.();
 
-/** Android. Rings at `endsAt` with the screen off. False where the phone has no such service. */
-export function startRest(endsAt: number, title: string, detail: string): boolean {
+/** The rest between two sets, or the timer started by hand. One of each can run. */
+export type AlarmKind = 'rest' | 'clock';
+const KIND: Record<AlarmKind, number> = { rest: 0, clock: 1 };
+
+/** Android. Rings at `endsAt` with the screen off, but stays quiet if the app is on screen. `sound` is a file name without ending, or empty. False where the phone has no such service. */
+export function startRest(kind: AlarmKind, endsAt: number, title: string, detail: string, sound: string): boolean {
   if (!native?.startRest) return false;
-  native.startRest(endsAt, title, detail);
+  native.startRest(KIND[kind], endsAt, title, detail, sound);
   return true;
 }
 
-export const stopRest = (): void => native?.stopRest?.();
+export const stopRest = (kind: AlarmKind): void => native?.stopRest?.(KIND[kind]);

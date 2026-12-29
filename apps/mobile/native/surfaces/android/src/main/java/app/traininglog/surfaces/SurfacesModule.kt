@@ -13,12 +13,12 @@ class SurfacesModule : Module() {
     Name("Surfaces")
 
     // `endsAt` is milliseconds since 1970, the same number the workout stores. A second call moves the rest.
-    Function("startRest") { endsAt: Double, title: String, detail: String ->
-      WorkoutService.start(context, Rest(endsAt.toLong(), title, detail))
+    Function("startRest") { kind: Int, endsAt: Double, title: String, detail: String, sound: String ->
+      WorkoutService.start(context, Rest(kind, endsAt.toLong(), title, detail, sound))
     }
 
-    Function("stopRest") {
-      WorkoutService.stop(context)
+    Function("stopRest") { kind: Int ->
+      WorkoutService.stop(context, kind)
     }
   }
 }
