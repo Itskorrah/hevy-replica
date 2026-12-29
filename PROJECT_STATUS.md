@@ -119,6 +119,7 @@ Last updated: 2026-12-29, Stage 4, milestone M2 next.
 | D55 | 2026-12-29 | A phone belongs to one account until sign-out exists (M4). Another account is refused, for sign-in and sign-up | mixing two people's training cannot be undone |
 | D56 | 2026-12-29 | Sign-up in M1 asks for email, password and date of birth only. Username, Apple, Google, forgotten password and legal texts follow in M4 | they need accounts, documents or decisions from the owner |
 | D57 | 2026-12-29 | The logger draws all rows of the workout, not only the visible ones, and only one logger can be open | simple and exact scrolling for the keypad; fast enough for 150 sets on the simulator. Look at it again after measuring on Android |
+| D58 | 2026-12-29 | **Owner's decision:** build the rest of Stage 4 (M2 to M9 and the simulator parts of M10) without stopping between milestones. What needs the owner is built around, marked `partial` and asked at the end | fewer interruptions. The documents are still brought up to date after every milestone, so another chat can take over |
 
 ### Where we differ from the original on purpose
 
@@ -153,4 +154,4 @@ None for Stage 4. Milestone M4 needs decisions from the owner about accounts and
 ## Next steps
 
 1. Owner opens a new chat and pastes the prompt from `HANDOVER.md`, section 11.
-2. Stage 4 goes on with M2, the complete logger. It starts with the Android alarm proof left over from M0.
+2. Stage 4 goes on with M2, the complete logger. It starts with the Android alarm proof left over from M0. It then runs through to the end of the stage (D58).

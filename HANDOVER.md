@@ -18,7 +18,7 @@ Updated 2026-12-29. Milestones M0 and M1 are done, except the Android alarm proo
 1. Open a new Claude chat in the folder `~/dev/hevy-replica`.
 2. Paste the whole prompt from section 11.
 
-Use the Opus 5.6 model for this project. Nothing has to be bought for milestones M2 and M3. Stage 4 is large and will probably need several chats. Each one ends with a prompt for the next.
+Use the Opus 5.6 model for this project. Nothing has to be bought for milestones M2 and M3. The prompt asks for **all of the rest of Stage 4** in one go. It names no milestone, so if the chat stops for any reason, write "continue" there, or paste the same prompt into a new chat: it goes on from what this file says.
 
 ## 3. The Mac
 
@@ -133,7 +133,19 @@ What is missing on each screen is in `replica/build-log.md`, one line per screen
 
 ## 7. What Stage 4 must do
 
-Stage 4 covers M0 to M9 in the order of `architecture.md`, "Build order"; the server side of M4, M7 and M9 is finished in Stage 5. M10 needs the watchOS simulator.
+Stage 4 covers M0 to M9, and the parts of M10 that simulators can show, in the order of `architecture.md`, "Build order". The server side of M4, M7 and M9 and the rest of M10 are finished in Stage 5. M11 comes after launch.
+
+**The owner wants the rest of Stage 4 done without a stop at each milestone** (2026-12-29). At the end of each one: meet its "Done when" line, update the tracking files, `PROJECT_STATUS.md` and this file, push, and go straight on. This file must always be good enough for a new chat to take over.
+
+**What will need the owner.** Do not wait for it: build everything around it, test it against a local stand-in, mark the feature `partial` with the reason, and collect the questions in `PROJECT_STATUS.md` under Blockers.
+
+| milestone | needed | until then |
+| --- | --- | --- |
+| M4 | paid Apple Developer Program for Apple sign-in, a Google project for Google sign-in, legal texts | email accounts on the local server; the two buttons stay hidden |
+| M7 | RevenueCat and store accounts, prices and limits | the paywall and the limits with test products and values that are easy to change |
+| M8 | an expert's review of the Trainer rules | built and tested, switched off (D24) |
+| M9 | a person who reads reports, a hosted server for push messages | works between two simulators on the local server, social stays off by default |
+| M10 | a real iPhone and Apple Watch | what the simulators can show |
 
 **Next is M2, the complete logger.** Its 47 features are in `replica/build-plan.csv`; about half already work or partly work (`features.csv`).
 
@@ -206,7 +218,7 @@ When finished, or when the chat gets long at the end of a milestone, follow "End
 ```text
 /replica-build
 
-Continue Stage 4: Build for this project. Stages 1 to 3 (recon, architecture, design) are finished and pushed, and so are milestones M0 and M1 of Stage 4, except the Android alarm proof of M0. Go on with milestone M2, the complete logger. Start with that Android proof, because the rest alerts of M2 depend on it. HANDOVER.md section 7 has the steps.
+Complete Stage 4: Build for this project. Stages 1 to 3 (recon, architecture, design) are finished and pushed, and so is the first part of Stage 4. HANDOVER.md says which milestone is next. Build all remaining milestones of Stage 4 in this chat, one after the other, until the stage is complete. Do not stop between milestones and do not ask me whether to go on.
 
 Use Opus 5.6. If this chat runs on another model, tell me before you start.
 
@@ -237,7 +249,10 @@ The goal is an app as close as possible to the Hevy mobile app. Follow Hevy's la
 
 In this stage:
 - Follow the replica-build skill, adapted to a mobile app as HANDOVER.md section 8 explains.
-- Build in the milestone order of architecture.md: M2, the complete logger, first, in the order of HANDOVER.md section 7, then M3 and onwards. Finish each milestone's "Done when" line before starting the next.
+- Build in the milestone order of architecture.md, following HANDOVER.md section 7: M2 to M9, then the parts of M10 that simulators can show. Skip what is already done. Meet each milestone's "Done when" line before starting the next, then go straight on.
+- At the end of every milestone, update PROJECT_STATUS.md, HANDOVER.md, replica/features.csv and replica/build-log.md, commit, push, and compare the local and remote hashes. A new chat must be able to take over at any moment.
+- When something needs me (money, an account, a legal text, a real device, an expert), do not wait. Build everything around it, test it with a local stand-in, mark it "partial" with the reason, collect the question under Blockers in PROJECT_STATUS.md, and continue. Ask me all of them together at the end. Stop earlier only if nothing else is left that you can build.
+- Do not lower the standard to get finished. An honest "partial" is better than a "yes" that is not true, and thin versions of screens do not count as done.
 - Use the components and tokens from packages/design and follow replica/design/screens.md. Build a missing component in the gallery first.
 - Logging must work with no network and survive the app being killed. Test that with every change to the logger, and repeat the kill test and the tick timing in replica/lab at the end of the milestone.
 - Keep all calculations in packages/core, with every example from behaviour-rules.md as a test.
@@ -252,7 +267,7 @@ Do not commit secrets, credentials or personal data. Do not use a Hevy account, 
 
 Do not start Stage 5. The production backend is /replica-backend and happens in a separate chat. The local Supabase (pnpm server) is part of this stage.
 
-This stage is large. If it does not fit in one chat, stop at the end of a milestone, do the full handover below, and give me the exact prompt that continues Stage 4 with /replica-build. Do not mark the stage complete until every milestone assigned to Stage 4 is done.
+This stage is very large. When the conversation gets long and is summarised, carry on from the repository and HANDOVER.md. Do not end the chat because it is long. Do not mark the stage complete until every milestone assigned to Stage 4 is done, except for the parts that wait for me, which you list.
 
 At the end, follow the mandatory handover in CLAUDE.md:
 1. Verify that all required deliverables are complete.
