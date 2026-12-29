@@ -5,7 +5,7 @@ import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipula
 import * as Picker from 'expo-image-picker';
 import { createVideoPlayer } from 'expo-video';
 import { Platform } from 'react-native';
-import { mediaInUse } from '../db/workouts';
+import { mediaInUse } from '../db/media';
 import { getStore } from './boot';
 
 export const MAX_MEDIA = 3;

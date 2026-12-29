@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import type { Workout } from '@log/core';
+import type { Routine, Workout } from '@log/core';
 import * as fc from 'fast-check';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allExercises, exercisePref, saveExercisePref, seedExercises } from '../db/exercises';
+import { allExercises, archiveExercise, exercisePref, ownMedia, saveExercisePref, saveOwnExercise, seedExercises, type OwnExercise } from '../db/exercises';
+import { mediaSent, unsentMedia } from '../db/media';
 import { getMeta, setMeta } from '../db/meta';
 import { waiting } from '../db/outbox';
 import { openAccount, privateProfile } from '../db/profile';
 import { ensureSettings, updateSettings, type RegionDefaults } from '../db/settings';
+import { allFolders, allRoutines, deleteFolder, deleteRoutine, foldFolder, moveRoutine, saveFolder, saveRoutine } from '../db/routines';
 import { exchange, type Server } from '../db/sync';
 import { deleteWorkout, getWorkout, listWorkouts, saveWorkout } from '../db/workouts';
 import { benchExercise, workout } from './fixtures';
@@ -25,10 +27,26 @@ const logged = (title: string, sets = 2): Workout => {
   const w = workout(randomUUID(), { sets });
   return { ...w, title, exercises: w.exercises.map((e) => ({ ...e, id: randomUUID(), sets: e.sets.map((s) => ({ ...s, id: randomUUID() })) })) };
 };
+const plan = (title: string, more: Partial<Routine> = {}, exerciseId = benchExercise.id): Routine => ({
+  id: randomUUID(), folderId: null, title, notes: 'Slow', position: 0, visibility: 'private', ...more,
+  exercises: [{
+    id: randomUUID(), exerciseId, supersetGroup: null, restSeconds: 120, note: 'Pause',
+    sets: [
+      { id: randomUUID(), type: 'warmup', weight: { kg: 45.3592, entered: 100, unit: 'lb' }, reps: 8, durationS: null, distance: null, customMetric: null, range: null },
+      { id: randomUUID(), type: 'normal', weight: null, reps: null, durationS: null, distance: null, customMetric: null, range: { min: 8, max: 12 } },
+    ],
+  }],
+});
+const own = (name: string, id: string = randomUUID()): OwnExercise => ({
+  id, name, type: 'weight_reps', equipment: 'machine', primaryMuscle: 'chest', secondaryMuscles: ['triceps'], loadEntry: 'total', barKind: null, metric: null, media: null,
+});
 const everything = (store: ReturnType<typeof phone>) => ({
   workouts: listWorkouts(store, { limit: 1000 }),
   units: ensureSettings(store, REGION).weightUnit,
   rest: exercisePref(store, benchExercise.id).restSeconds,
+  routines: allRoutines(store),
+  folders: allFolders(store).map(({ collapsed: _here, ...f }) => f),
+  own: allExercises(store).filter((e) => e.own).sort((a, b) => a.id.localeCompare(b.id)),
 });
 
 if (!havePostgres) console.warn('PostgreSQL 17 is missing, so the sync tests did not run. See replica/schema-test/run.sh.');
@@ -48,7 +66,7 @@ describe.skipIf(!havePostgres)('sync against the real schema', () => {
     expect(await exchange(a, server)).toBe(1); // the private profile that comes with every account
     expect(waiting(a)).toBe(0);
     await exchange(b, server);
-    expect(everything(b)).toEqual({ workouts: [w], units: 'lb', rest: 150 });
+    expect(everything(b)).toEqual({ workouts: [w], units: 'lb', rest: 150, routines: [], folders: [], own: [] });
     expect(everything(b)).toEqual(everything(a));
     expect(b.raw.prepare('select completed_at from workout_sets order by position').pluck().all()).toEqual([1_700_000_100_000, null]);
     expect([await exchange(a, server), await exchange(b, server)]).toEqual([0, 0]);
@@ -180,6 +198,52 @@ describe.skipIf(!havePostgres)('sync against the real schema', () => {
     expect(Number(getMeta(b, 'pulled_rev'))).toBeGreaterThan(0);
   });
 
+  it('brings routines, their folder and an own exercise with its picture to a second phone', async () => {
+    const [a, b] = [phone(), phone()];
+    const user = await pg.account();
+    const server = pg.server(user);
+    const e = { ...own('Hall press'), media: { id: randomUUID(), kind: 'image' as const, width: 800, height: 600 } };
+    const folder = randomUUID();
+    saveOwnExercise(a, e);
+    saveFolder(a, { id: folder, title: 'Push and pull' });
+    foldFolder(a, folder, true);
+    saveRoutine(a, plan('Push', { folderId: folder }, e.id));
+    await exchange(a, server);
+    for (const m of unsentMedia(a)) mediaSent(a, m, `${user}/${m.ownerId}/${m.id}.jpg`, null);
+    await exchange(a, server);
+    // Page by page, and the exercise and the folder were changed last: they come after the routine that needs them.
+    saveFolder(a, { id: folder, title: 'Push' });
+    await exchange(a, server);
+    await exchange(b, pg.server(user, 1));
+    expect(waiting(a)).toBe(0);
+    expect(everything(b)).toEqual(everything(a));
+    expect(everything(b).own).toMatchObject([{ name: 'Hall press', archivedAt: null }]);
+    expect(ownMedia(b)).toEqual(new Map([[e.id, e.media]]));
+    expect(allFolders(b)).toMatchObject([{ title: 'Push', collapsed: false }]);
+    archiveExercise(b, e.id, true);
+    await exchange(b, server);
+    await exchange(a, server);
+    expect(everything(a).own[0]!.archivedAt).not.toBeNull();
+    expect(allRoutines(a)).toHaveLength(1);
+  });
+
+  it('keeps a routine that was changed while another phone deleted its folder', async () => {
+    const [a, b] = [phone(), phone()];
+    const server = pg.server(await pg.account());
+    const folder = randomUUID();
+    saveFolder(a, { id: folder, title: 'Old' });
+    const r = plan('Push', { folderId: folder });
+    saveRoutine(a, r);
+    await exchange(a, server);
+    await exchange(b, server);
+    deleteFolder(a, folder);
+    b.clock.now += 1000;
+    saveRoutine(b, { ...r, title: 'Push harder' });
+    for (const store of [a, b, a]) await exchange(store, server);
+    expect(everything(a)).toMatchObject({ folders: [], routines: [{ title: 'Push harder', folderId: null }] });
+    expect(everything(b)).toEqual(everything(a));
+  });
+
   it('shows nobody the training of someone else', async () => {
     const [a, b] = [phone(), phone()];
     saveWorkout(a, logged('Mine'));
@@ -194,6 +258,7 @@ describe.skipIf(!havePostgres)('sync against the real schema', () => {
     { weight: 3, arbitrary: fc.record({ do: fc.constant('add' as const), sets: fc.integer({ min: 1, max: 2 }) }) },
     { weight: 4, arbitrary: fc.record({ do: fc.constant('edit' as const), pick: fc.nat(50) }) },
     { weight: 2, arbitrary: fc.record({ do: fc.constant('delete' as const), pick: fc.nat(50) }) },
+    { weight: 2, arbitrary: fc.record({ do: fc.constantFrom('plan' as const, 'replan' as const, 'unplan' as const, 'move' as const, 'folder' as const, 'unfolder' as const, 'own' as const, 'hide' as const), pick: fc.nat(50), to: fc.nat(5) }) },
     { weight: 1, arbitrary: fc.record({ do: fc.constant('unit' as const), lb: fc.boolean() }) },
     { weight: 1, arbitrary: fc.record({ do: fc.constant('rest' as const), seconds: fc.nat(300) }) },
   );
@@ -227,10 +292,31 @@ describe.skipIf(!havePostgres)('sync against the real schema', () => {
       let rest: number | null = null;
       let clock = 1_700_000_000_000;
       let n = 0;
+      // Every item is written as a whole, so the last phone to touch one decides all of it.
+      const planned = new Map<string, string | null>();
+      const plans = (store: ReturnType<typeof phone>) => new Map<string, { title: string }>([...allRoutines(store), ...everything(store).folders, ...everything(store).own.map((e) => ({ ...e, title: e.name }))].map((x) => [x.id, x]));
+      const arrange = (store: ReturnType<typeof phone>, a: Extract<Change, { to: number }>) => {
+        const before = plans(store);
+        const [routines, folders, exercises] = [allRoutines(store), allFolders(store), everything(store).own];
+        const pick = <T,>(list: T[]) => list[a.pick % list.length];
+        const [r, f, e] = [pick(routines), pick(folders), pick(exercises)];
+        const title = `T${n += 1}`;
+        if (a.do === 'plan') saveRoutine(store, plan(title, { folderId: a.to % 2 ? f?.id ?? null : null, position: a.to }, e?.id));
+        else if (a.do === 'folder') saveFolder(store, { id: a.to % 2 && f ? f.id : randomUUID(), title });
+        else if (a.do === 'own') saveOwnExercise(store, own(title, a.to % 2 ? e?.id : undefined));
+        else if (a.do === 'replan' && r) saveRoutine(store, { ...r, title });
+        else if (a.do === 'unplan' && r) deleteRoutine(store, r.id);
+        else if (a.do === 'move' && r) moveRoutine(store, r.id, a.to % 2 ? f?.id ?? null : null, a.to);
+        else if (a.do === 'unfolder' && f) deleteFolder(store, f.id);
+        else if (a.do === 'hide' && e) archiveExercise(store, e.id, a.to % 2 === 0);
+        const after = plans(store);
+        for (const id of new Set([...before.keys(), ...after.keys()])) if (JSON.stringify(before.get(id)) !== JSON.stringify(after.get(id))) planned.set(id, after.get(id)?.title ?? null);
+      };
       const act = (store: ReturnType<typeof phone>, a: Change) => {
         store.clock.now = clock += 1000;
         const own = listWorkouts(store, { limit: 1000 });
-        if (a.do === 'add') { const w = logged(`T${n += 1}`, a.sets); saveWorkout(store, w); truth.set(w.id, w.title); }
+        if ('to' in a) arrange(store, a);
+        else if (a.do === 'add') { const w = logged(`T${n += 1}`, a.sets); saveWorkout(store, w); truth.set(w.id, w.title); }
         else if (a.do === 'unit') { unit = a.lb ? 'lb' : 'kg'; updateSettings(store, { weightUnit: a.lb ? 'lb' : 'kg' }); }
         else if (a.do === 'rest') { rest = a.seconds; saveExercisePref(store, benchExercise.id, { restSeconds: a.seconds }); }
         else if (own.length) {
@@ -263,6 +349,7 @@ describe.skipIf(!havePostgres)('sync against the real schema', () => {
         expect(waiting(store)).toBe(0);
         expect(Object.fromEntries(listWorkouts(store, { limit: 1000 }).map((w) => [w.id, w.title]))).toEqual(left);
         expect(everything(store)).toEqual(everything(phones[0]!));
+        expect(Object.fromEntries([...plans(store)].map(([id, x]) => [id, x.title]))).toEqual(Object.fromEntries([...planned].filter(([, title]) => title !== null)));
       }
       expect([everything(phones[0]!).units, everything(phones[0]!).rest]).toEqual([unit, rest]);
     }), { numRuns: Number(process.env.SYNC_RUNS ?? 80) });

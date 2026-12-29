@@ -7,7 +7,8 @@ import { seedExercises } from '../db/exercises';
 import { refusedCount } from '../db/outbox';
 import { ensureSettings } from '../db/settings';
 import { exchange } from '../db/sync';
-import { listWorkouts, mediaSent, unsentMedia } from '../db/workouts';
+import { mediaSent, unsentMedia } from '../db/media';
+import { listWorkouts } from '../db/workouts';
 import { FIELD } from '../lib/format';
 import { sessionStore, type Action } from '../lib/session';
 import { benchExercise } from './fixtures';
@@ -116,7 +117,7 @@ describe.skipIf(!havePostgres)('what a person can log', () => {
       const server = pg.server(user);
       expect(unsentMedia(a)).toHaveLength(media.length);
       await exchange(a, server);
-      for (const m of media) mediaSent(a, m.id, workout.id, `${user}/${workout.id}/${m.id}`, null);
+      for (const m of media) mediaSent(a, { id: m.id, of: 'workout', ownerId: workout.id }, `${user}/${workout.id}/${m.id}`, null);
       await exchange(a, server);
       expect(a.raw.prepare('select refused from outbox where refused is not null').pluck().all()).toEqual([]);
       expect(refusedCount(a)).toBe(0);

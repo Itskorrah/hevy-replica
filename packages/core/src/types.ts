@@ -86,11 +86,16 @@ export interface Workout {
   exercises: LoggedExercise[];
 }
 
+/** What a routine asks for instead of one number. Half of it can be missing while it is being typed. */
+export interface RepRange { min: number | null; max: number | null }
+
 export interface SessionSet extends LoggedSet {
   done: boolean;
   completedAt: number | null;
   /** Has its own target from a routine, so editing another set never changes it. */
   target: boolean;
+  /** The reps to stay within, from a routine. */
+  range?: RepRange | null;
 }
 
 export interface SessionExercise extends Omit<LoggedExercise, 'sets'> {
@@ -120,6 +125,8 @@ export interface Session {
   title: string;
   note: string;
   routineId: string | null;
+  /** Only for a routine in the editor. */
+  folderId?: string | null;
   startedAt: number;
   timeZone: string;
   pausedAt: number | null;
@@ -144,6 +151,8 @@ export interface Finishing {
   at: number;
   /** A length typed by hand. Null means the time that was measured. */
   durationS: number | null;
+  /** What the routine takes over from this workout. */
+  routine?: { structure: boolean; values: boolean };
 }
 
 export type BarKind = 'standard' | 'ez' | 'short' | 'trap';
@@ -165,4 +174,6 @@ export interface Exercise {
   barKind: BarKind | null;
   metric: 'steps' | 'floors' | null;
   archivedAt: number | null;
+  /** Made by the person. */
+  own?: boolean;
 }

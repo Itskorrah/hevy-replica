@@ -1,29 +1,29 @@
-import type { LoadEntry, LoggedExercise, LoggedSet, Media, Workout } from '@log/core';
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import type { LoadEntry, LoggedExercise, LoggedSet, Media, SetValues, Workout } from '@log/core';
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { enqueue } from './outbox';
-import { loadSession } from './session';
 import { workoutExercises, workoutMedia, workouts, workoutSets } from './schema';
 
-type SetRow = typeof workoutSets.$inferSelect;
+type Stored = Pick<typeof workoutSets.$inferSelect, 'weightKg' | 'weightEntered' | 'weightUnit' | 'reps' | 'durationS' | 'distanceM' | 'distanceEntered' | 'distanceUnit' | 'customMetric'>;
+type Values = Omit<SetValues, 'rpe'>;
 
-const toSet = (r: SetRow): LoggedSet => ({
-  id: r.id,
-  type: r.setType,
+export const toValues = (r: Stored): Values => ({
   weight: r.weightKg === null ? null : { kg: r.weightKg, entered: r.weightEntered ?? r.weightKg, unit: r.weightUnit ?? 'kg' },
   reps: r.reps,
   durationS: r.durationS,
   distance: r.distanceM === null ? null : { m: r.distanceM, entered: r.distanceEntered ?? r.distanceM, unit: r.distanceUnit ?? 'm' },
   customMetric: r.customMetric,
-  rpe: r.rpe,
 });
-
-const fromSet = (s: LoggedSet, workoutExerciseId: string, position: number, completedAt: number | null) => ({
-  id: s.id, workoutExerciseId, position, setType: s.type,
+export const fromValues = (s: Values): Stored => ({
   weightKg: s.weight?.kg ?? null, weightEntered: s.weight?.entered ?? null, weightUnit: s.weight?.unit ?? null,
   reps: s.reps, durationS: s.durationS,
   distanceM: s.distance?.m ?? null, distanceEntered: s.distance?.entered ?? null, distanceUnit: s.distance?.unit ?? null,
-  customMetric: s.customMetric, rpe: s.rpe, completedAt,
+  customMetric: s.customMetric,
+});
+const toSet = (r: typeof workoutSets.$inferSelect): LoggedSet => ({ id: r.id, type: r.setType, ...toValues(r), rpe: r.rpe });
+
+const fromSet = (s: LoggedSet, workoutExerciseId: string, position: number, completedAt: number | null) => ({
+  id: s.id, workoutExerciseId, position, setType: s.type, ...fromValues(s), rpe: s.rpe, completedAt,
 });
 
 /** Reads whole workouts with four queries, however many there are. */
@@ -98,6 +98,10 @@ export function listWorkouts(store: Store, { limit = 20, before }: { limit?: num
   return assemble(store, query.orderBy(desc(workouts.startedAt), desc(workouts.id)).limit(limit).all());
 }
 
+/** The latest workouts that were done with a routine, newest first. */
+export const routineWorkouts = (store: Store, routineId: string, limit: number): Workout[] =>
+  assemble(store, store.db.select().from(workouts).where(eq(workouts.routineId, routineId)).orderBy(desc(workouts.startedAt)).limit(limit).all());
+
 export const countWorkouts = (store: Store): number => store.db.select({ n: sql<number>`count(*)` }).from(workouts).get()?.n ?? 0;
 
 /** Day and length of each workout from a day on, oldest first. */
@@ -141,25 +145,3 @@ export function deleteWorkout(store: Store, id: string): void {
     store.db.delete(workouts).where(eq(workouts.id, id)).run();
   });
 }
-
-/** Every photo and video that a saved or an open workout shows. */
-export function mediaInUse(store: Store): Set<string> {
-  const saved = store.db.select({ id: workoutMedia.id }).from(workoutMedia).all().map((m) => m.id);
-  const open = (['current', 'past'] as const).flatMap((slot) => loadSession(store, slot)?.media ?? []).map((m) => m.id);
-  return new Set([...saved, ...open]);
-}
-
-/** Files still to be sent: they have no address on the server yet. */
-export const unsentMedia = (store: Store): (Media & { workoutId: string })[] =>
-  store.db.select().from(workoutMedia).where(isNull(workoutMedia.storagePath)).all().map(({ id, kind, width, height, workoutId }) => ({ id, kind, width, height, workoutId }));
-
-/** The file has arrived, so the workout is sent once more, now with it. */
-export function mediaSent(store: Store, id: string, workoutId: string, storagePath: string, thumbnailPath: string | null): void {
-  atomically(store, () => {
-    store.db.update(workoutMedia).set({ storagePath, thumbnailPath }).where(eq(workoutMedia.id, id)).run();
-    enqueue(store, 'workout', workoutId, 'upsert');
-  });
-}
-
-export const mediaPath = (store: Store, id: string): { storagePath: string | null; thumbnailPath: string | null } | undefined =>
-  store.db.select({ storagePath: workoutMedia.storagePath, thumbnailPath: workoutMedia.thumbnailPath }).from(workoutMedia).where(eq(workoutMedia.id, id)).get();

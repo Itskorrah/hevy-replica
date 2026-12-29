@@ -1,9 +1,12 @@
+import type { Exercise } from '@log/core';
 import { and, asc, eq, getTableColumns, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { fromWire, PLACES, readItem, toWire, type Kind } from './kinds';
 import { getMeta, setMeta } from './meta';
 import { acknowledge, isWaiting, pending, refuse, yielded, type Outgoing } from './outbox';
-import { exercises as exerciseTable, workoutExercises, workoutMedia, workoutSets } from './schema';
+import {
+  exerciseMedia, exercises as exerciseTable, routineExercises, routineFolders, routineSets, workoutExercises, workoutMedia, workoutSets,
+} from './schema';
 
 type Doc = Record<string, unknown>;
 export interface Change { mutation_id: string; kind: string; key: string; op: string; base_rev: number; edited_at: string; content: Doc | null }
@@ -13,63 +16,102 @@ export interface Page { items: Item[]; deleted: { kind: string; key: string; rev
 /** Routes 5 and 6. Both throw when the server cannot be reached; then nothing has changed here and it is safe to repeat. */
 export interface Server { push(changes: Change[]): Promise<Answer[]>; pull(since: number): Promise<Page> }
 
+/** What stays on this phone: how a folder is folded here, and names to search a built-in exercise by. */
+const LOCAL: Partial<Record<Kind, string[]>> = { folder: ['collapsed'], exercise: ['aliases'] };
+
+const pictures = (rows: Doc[], table: typeof workoutMedia | typeof exerciseMedia) => rows.map((m) => toWire(table, m, ['workoutId', 'exerciseId', 'position']));
+/** Exercises with their sets, for the two kinds that have them. */
+const nested = (exerciseTable: typeof workoutExercises | typeof routineExercises, setTable: typeof workoutSets | typeof routineSets, list: { id: string }[], sets: Map<string, Doc[]>) =>
+  list.map((e) => ({
+    ...toWire(exerciseTable, e, ['workoutId', 'routineId', 'position']),
+    sets: (sets.get(e.id) ?? []).map((s) => toWire(setTable, s, ['workoutExerciseId', 'routineExerciseId', 'position'])),
+  }));
+
 function content(store: Store, kind: Kind, key: string): Doc | null {
   const place = PLACES[kind];
   const row = place && readItem(store, place, key);
   if (!place || !row) return null;
-  const doc = toWire(place.table, row, ['rev', 'editedAt', ...(place.single ? ['id'] : [])]);
-  if (kind !== 'workout') return doc;
-  const list = store.db.select().from(workoutExercises).where(eq(workoutExercises.workoutId, key)).orderBy(asc(workoutExercises.position)).all();
-  const sets = Map.groupBy(
-    list.length ? store.db.select().from(workoutSets).where(inArray(workoutSets.workoutExerciseId, list.map((e) => e.id))).orderBy(asc(workoutSets.position)).all() : [],
-    (s) => s.workoutExerciseId,
-  );
-  return {
-    ...doc,
-    exercises: list.map((e) => ({
-      ...toWire(workoutExercises, e, ['workoutId', 'position']),
-      sets: (sets.get(e.id) ?? []).map((s) => toWire(workoutSets, s, ['workoutExerciseId', 'position'])),
-    })),
-    // Only files that have arrived. The workout is sent once more when another one has.
-    media: store.db.select().from(workoutMedia).where(and(eq(workoutMedia.workoutId, key), isNotNull(workoutMedia.storagePath))).orderBy(asc(workoutMedia.position)).all()
-      .map((m) => toWire(workoutMedia, m, ['workoutId', 'position'])),
-  };
+  const doc = toWire(place.table, row, ['rev', 'editedAt', ...(place.single ? ['id'] : []), ...(LOCAL[kind] ?? [])]);
+  switch (kind) {
+    case 'workout': {
+      const list = store.db.select().from(workoutExercises).where(eq(workoutExercises.workoutId, key)).orderBy(asc(workoutExercises.position)).all();
+      const sets = store.db.select().from(workoutSets).where(inArray(workoutSets.workoutExerciseId, list.map((e) => e.id))).orderBy(asc(workoutSets.position)).all();
+      return {
+        ...doc, exercises: nested(workoutExercises, workoutSets, list, Map.groupBy(sets, (s) => s.workoutExerciseId)),
+        // Only files that have arrived. The workout is sent once more when another one has.
+        media: pictures(store.db.select().from(workoutMedia).where(and(eq(workoutMedia.workoutId, key), isNotNull(workoutMedia.storagePath))).orderBy(asc(workoutMedia.position)).all(), workoutMedia),
+      };
+    }
+    case 'routine': {
+      const list = store.db.select().from(routineExercises).where(eq(routineExercises.routineId, key)).orderBy(asc(routineExercises.position)).all();
+      const sets = store.db.select().from(routineSets).where(inArray(routineSets.routineExerciseId, list.map((e) => e.id))).orderBy(asc(routineSets.position)).all();
+      return { ...doc, exercises: nested(routineExercises, routineSets, list, Map.groupBy(sets, (s) => s.routineExerciseId)) };
+    }
+    case 'exercise':
+      return { ...doc, media: pictures(store.db.select().from(exerciseMedia).where(and(eq(exerciseMedia.exerciseId, key), isNotNull(exerciseMedia.storagePath))).orderBy(asc(exerciseMedia.position)).all(), exerciseMedia) };
+    default: return doc;
+  }
 }
+
+/**
+ * This version of the app may not know an exercise yet, or it comes with a later page. What the workout or the routine
+ * says of it is enough to show it, and the rest follows. Archived, so that nobody is offered half an exercise.
+ */
+function introduce(store: Store, e: Doc): void {
+  const known = fromWire(exerciseTable, e) as typeof exerciseTable.$inferInsert;
+  store.db.insert(exerciseTable).values({ ...known, id: String(e.exercise_id), name: String(e.exercise_name), type: e.exercise_type as Exercise['type'], notes: null, archivedAt: store.now() }).onConflictDoNothing().run();
+}
+
+type Nested = Doc & { sets: Doc[] };
 
 /** Writes what the server has, as it is. Not queued: it comes from there. */
 function apply(store: Store, item: Item): void {
-  const place = PLACES[item.kind as Kind];
+  const { kind, key } = item;
+  const place = PLACES[kind as Kind];
   if (!place) return;
-  const { exercises = [], media = [], ...own } = item.content as Doc & { exercises?: (Doc & { sets: Doc[] })[]; media?: Doc[] };
+  const { exercises = [], media = [], ...own } = item.content as Doc & { exercises?: Nested[]; media?: Doc[] };
   const row = { ...fromWire(place.table, own), rev: item.rev, editedAt: Date.parse(item.edited_at) };
+  // A folder that comes with a later page.
+  if (kind === 'routine' && typeof own.folder_id === 'string') store.db.insert(routineFolders).values({ id: own.folder_id, title: '', editedAt: 0 }).onConflictDoNothing().run();
   // The key is in the content too, except for the kinds there is only one of. Those rows may not exist here yet.
-  const key = place.single ? { id: 'me' } : {};
+  const single = place.single ? { id: 'me' } : {};
   // The server keeps the day an item was made to itself. Here it is the day of the edit that brought it.
   const made = 'createdAt' in getTableColumns(place.table) ? { createdAt: row.editedAt } : {};
-  store.db.insert(place.table).values({ ...key, ...made, ...row }).onConflictDoUpdate({ target: place.key, set: row }).run();
-  if (item.kind !== 'workout') return;
-  store.db.delete(workoutExercises).where(eq(workoutExercises.workoutId, item.key)).run();
-  exercises.forEach(({ sets, ...e }, position) => {
-    const exercise = { ...fromWire(workoutExercises, e), workoutId: item.key, position } as typeof workoutExercises.$inferInsert;
-    // This version of the app may not know the exercise yet. What the workout remembers of it is enough to show it, and an
-    // update brings the rest. Archived, so that nobody is offered half an exercise.
-    store.db.insert(exerciseTable).values({
-      id: exercise.exerciseId, name: exercise.exerciseName, type: exercise.exerciseType, equipment: exercise.equipment, primaryMuscle: exercise.primaryMuscle,
-      secondaryMuscles: exercise.secondaryMuscles, bodyweightFactor: exercise.bodyweightFactor, loadEntry: exercise.loadEntry, archivedAt: store.now(),
-    }).onConflictDoNothing().run();
-    store.db.insert(workoutExercises).values(exercise).run();
-    if (sets.length) store.db.insert(workoutSets).values(sets.map((s, i) => ({ ...fromWire(workoutSets, s), workoutExerciseId: exercise.id, position: i }) as typeof workoutSets.$inferInsert)).run();
-  });
-  // What this phone has not sent yet is unknown to the server, and stays.
-  const unsent = store.db.select().from(workoutMedia).where(and(eq(workoutMedia.workoutId, item.key), isNull(workoutMedia.storagePath))).orderBy(asc(workoutMedia.position)).all();
-  store.db.delete(workoutMedia).where(eq(workoutMedia.workoutId, item.key)).run();
-  [...media.map((m) => fromWire(workoutMedia, m)), ...unsent]
-    .forEach((m, position) => store.db.insert(workoutMedia).values({ ...m, workoutId: item.key, position } as typeof workoutMedia.$inferInsert).run());
+  store.db.insert(place.table).values({ ...single, ...made, ...row }).onConflictDoUpdate({ target: place.key, set: row }).run();
+  if (kind === 'workout') {
+    store.db.delete(workoutExercises).where(eq(workoutExercises.workoutId, key)).run();
+    exercises.forEach(({ sets, ...e }, position) => {
+      const exercise = { ...fromWire(workoutExercises, e), workoutId: key, position } as typeof workoutExercises.$inferInsert;
+      introduce(store, e);
+      store.db.insert(workoutExercises).values(exercise).run();
+      if (sets.length) store.db.insert(workoutSets).values(sets.map((s, i) => ({ ...fromWire(workoutSets, s), workoutExerciseId: exercise.id, position: i }) as typeof workoutSets.$inferInsert)).run();
+    });
+    // What this phone has not sent yet is unknown to the server, and stays.
+    const unsent = store.db.select().from(workoutMedia).where(and(eq(workoutMedia.workoutId, key), isNull(workoutMedia.storagePath))).orderBy(asc(workoutMedia.position)).all();
+    store.db.delete(workoutMedia).where(eq(workoutMedia.workoutId, key)).run();
+    [...media.map((m) => fromWire(workoutMedia, m)), ...unsent]
+      .forEach((m, position) => store.db.insert(workoutMedia).values({ ...m, workoutId: key, position } as typeof workoutMedia.$inferInsert).run());
+  } else if (kind === 'routine') {
+    store.db.delete(routineExercises).where(eq(routineExercises.routineId, key)).run();
+    exercises.forEach(({ sets, ...e }, position) => {
+      const exercise = { ...fromWire(routineExercises, e), routineId: key, position } as typeof routineExercises.$inferInsert;
+      introduce(store, e);
+      store.db.insert(routineExercises).values(exercise).run();
+      if (sets.length) store.db.insert(routineSets).values(sets.map((s, i) => ({ ...fromWire(routineSets, s), routineExerciseId: exercise.id, position: i }) as typeof routineSets.$inferInsert)).run();
+    });
+  } else if (kind === 'exercise') {
+    // One picture at most, so one that is still to be sent replaces what the server has.
+    if (store.db.select().from(exerciseMedia).where(and(eq(exerciseMedia.exerciseId, key), isNull(exerciseMedia.storagePath))).get()) return;
+    store.db.delete(exerciseMedia).where(eq(exerciseMedia.exerciseId, key)).run();
+    media.forEach((m, position) => store.db.insert(exerciseMedia).values({ ...fromWire(exerciseMedia, m), exerciseId: key, position } as typeof exerciseMedia.$inferInsert).run());
+  }
 }
 
 function remove(store: Store, kind: string, key: string): void {
   const place = PLACES[kind as Kind];
-  if (place && !place.single) store.db.delete(place.table).where(eq(place.key, key)).run();
+  // Workouts may still show it.
+  if (kind === 'exercise') store.db.update(exerciseTable).set({ archivedAt: store.now() }).where(eq(exerciseTable.id, key)).run();
+  else if (place && !place.single) store.db.delete(place.table).where(eq(place.key, key)).run();
 }
 
 function settle(store: Store, sent: Outgoing, answer: Answer): void {

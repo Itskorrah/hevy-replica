@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { session, sessionCommands } from './schema';
 
-/** `current` is being trained. `past` is an earlier workout opened to be changed. */
-export type Slot = 'current' | 'past';
+/** `current` is being trained. `past` is an earlier workout opened to be changed, `routine` a routine in the editor. */
+export type Slot = 'current' | 'past' | 'routine';
 
 export function loadSession(store: Store, slot: Slot = 'current'): Session | null {
   const document = store.db.select().from(session).where(eq(session.id, slot)).get()?.document;

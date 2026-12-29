@@ -1,9 +1,9 @@
-import type { Exercise } from '@log/core';
-import { eq, sql } from 'drizzle-orm';
+import type { Exercise, Media } from '@log/core';
+import { asc, eq, sql } from 'drizzle-orm';
 import { atomically, type Store } from './client';
 import { getMeta, setMeta } from './meta';
 import { enqueue } from './outbox';
-import { exercisePrefs, exercises, workoutExercises, workouts } from './schema';
+import { exerciseMedia, exercisePrefs, exercises, workoutExercises, workouts } from './schema';
 
 type Row = typeof exercises.$inferSelect;
 
@@ -17,6 +17,8 @@ const fromRow = (r: Row): Exercise => ({
   id: r.id, slug: r.slug, name: r.name, aliases: r.aliases, type: r.type, equipment: r.equipment,
   primaryMuscle: r.primaryMuscle, secondaryMuscles: r.secondaryMuscles, bodyweightFactor: r.bodyweightFactor,
   loadEntry: r.loadEntry, barKind: r.barKind, metric: r.customMetricName as Exercise['metric'], archivedAt: r.archivedAt,
+  // Without a slug and never edited it is only known from a workout: an exercise this version of the app does not have.
+  ...(r.slug === null && r.editedAt > 0 && { own: true }),
 });
 
 /** Writes the built-in library once per content version. Own exercises have other ids and are never touched. */
@@ -32,6 +34,42 @@ export function seedExercises(store: Store, list: Exercise[], version: number): 
 }
 
 export const allExercises = (store: Store): Exercise[] => store.db.select().from(exercises).all().map(fromRow);
+
+export interface OwnExercise extends Pick<Exercise, 'id' | 'name' | 'type' | 'equipment' | 'primaryMuscle' | 'secondaryMuscles' | 'loadEntry' | 'barKind' | 'metric'> {
+  media: Media | null;
+  copiedFrom?: string | null;
+}
+
+/** The type of an exercise never changes once it is saved: its history would lose its meaning. */
+export function saveOwnExercise(store: Store, { media, type, metric, copiedFrom = null, ...e }: OwnExercise): void {
+  const row = {
+    name: e.name, equipment: e.equipment, primaryMuscle: e.primaryMuscle, secondaryMuscles: e.secondaryMuscles.filter((m) => m !== e.primaryMuscle),
+    loadEntry: e.loadEntry, barKind: e.barKind, editedAt: store.now(),
+  };
+  atomically(store, () => {
+    store.db.insert(exercises).values({ id: e.id, type, customMetricName: metric, copiedFrom, ...row }).onConflictDoUpdate({ target: exercises.id, set: row }).run();
+    if (store.db.select({ id: exerciseMedia.id }).from(exerciseMedia).where(eq(exerciseMedia.exerciseId, e.id)).get()?.id !== media?.id) {
+      store.db.delete(exerciseMedia).where(eq(exerciseMedia.exerciseId, e.id)).run();
+      if (media) store.db.insert(exerciseMedia).values({ ...media, exerciseId: e.id, position: 0 }).run();
+    }
+    enqueue(store, 'exercise', e.id, 'upsert');
+  });
+}
+
+/**
+ * Deleting one takes it out of the library and no more. Its workouts keep it, and another phone may be using it in one
+ * that is not sent yet.
+ */
+export function archiveExercise(store: Store, id: string, archived: boolean): void {
+  atomically(store, () => {
+    store.db.update(exercises).set({ archivedAt: archived ? store.now() : null, editedAt: store.now() }).where(eq(exercises.id, id)).run();
+    enqueue(store, 'exercise', id, 'upsert');
+  });
+}
+
+/** The picture or video of each own exercise that has one. */
+export const ownMedia = (store: Store): Map<string, Media> =>
+  new Map(store.db.select().from(exerciseMedia).orderBy(asc(exerciseMedia.position)).all().map(({ exerciseId, id, kind, width, height }) => [exerciseId, { id, kind, width, height }]));
 
 /** How often each exercise was done, and when last. */
 export function exerciseUse(store: Store): Map<string, { times: number; lastAt: number }> {

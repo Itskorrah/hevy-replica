@@ -85,6 +85,17 @@ export const exercises = sqliteTable('exercises', {
   rev: integer('rev').notNull().default(0),
 });
 
+export const exerciseMedia = sqliteTable('exercise_media', {
+  id: text('id').primaryKey(),
+  exerciseId: text('exercise_id').notNull(),
+  kind: text('kind').$type<Media['kind']>().notNull(),
+  width: integer('width'),
+  height: integer('height'),
+  position: integer('position').notNull(),
+  storagePath: text('storage_path'),
+  thumbnailPath: text('thumbnail_path'),
+});
+
 export const exercisePrefs = sqliteTable('exercise_prefs', {
   exerciseId: text('exercise_id').primaryKey(),
   weightUnit: text('weight_unit').$type<WeightUnit>(),
@@ -118,7 +129,7 @@ export const routines = sqliteTable('routines', {
   title: text('title').notNull(),
   notes: text('notes'),
   position: integer('position').notNull().default(0),
-  visibility: text('visibility').notNull().default('private'),
+  visibility: text('visibility').$type<Visibility>().notNull().default('private'),
   sourceProgramId: text('source_program_id'),
   editedAt: integer('edited_at').notNull(),
   rev: integer('rev').notNull().default(0),

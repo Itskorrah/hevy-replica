@@ -297,6 +297,9 @@ create table public.exercise_media (
   user_id uuid references public.profiles(id) on delete cascade,
   kind text not null check (kind in ('image', 'video', 'animation')),
   storage_path text not null,
+  thumbnail_path text,
+  width integer check (width between 1 and 20000),
+  height integer check (height between 1 and 20000),
   position smallint not null default 0,
   license text,
   source text,
@@ -1445,7 +1448,7 @@ create trigger delete_files after delete on public.progress_photos
   for each row execute function private.enqueue_file_delete('progress-photos', 'storage_path');
 create trigger delete_files after delete on public.exercise_media
   for each row when (old.user_id is not null)
-  execute function private.enqueue_file_delete('custom-exercise-media', 'storage_path');
+  execute function private.enqueue_file_delete('custom-exercise-media', 'storage_path', 'thumbnail_path');
 create trigger delete_files after delete on public.profiles
   for each row execute function private.enqueue_file_delete('avatars', 'avatar_path');
 
@@ -1521,6 +1524,9 @@ language sql immutable set search_path = '' as $$
   select t.table_name, t.key_column, t.unique_key, case p_kind when 'measurement' then 'date' else 'uuid' end from (values
     ('settings', 'user_settings', null, 'user_id'),
     ('profile_private', 'profile_private', null, 'user_id'),
+    ('exercise', 'exercises', 'id', 'id'),
+    ('folder', 'routine_folders', 'id', 'id'),
+    ('routine', 'routines', 'id', 'id'),
     ('exercise_pref', 'exercise_prefs', 'exercise_id', 'user_id, exercise_id'),
     ('pinned_note', 'pinned_notes', 'id', 'id'),
     ('equipment_profile', 'equipment_profiles', 'id', 'id'),
@@ -1533,7 +1539,7 @@ $$;
 create function private.sync_server_columns() returns text[]
 language sql immutable set search_path = '' as $$
   select array['user_id', 'created_at', 'updated_at', 'edited_at', 'rev', 'hidden_at', 'published_at',
-    'trainer_workout_id', 'import_batch_id', 'import_fingerprint']
+    'trainer_workout_id', 'import_batch_id', 'import_fingerprint', 'trainer_eligible', 'leaderboard_eligible', 'avoid_with_injuries']
 $$;
 
 create function private.sync_document(p_user uuid, p_kind text, p_key text) returns jsonb
@@ -1558,9 +1564,43 @@ begin
     doc := jsonb_set(doc, '{content,media}', coalesce((
       select jsonb_agg(to_jsonb(m) - array['user_id', 'workout_id', 'position', 'created_at', 'updated_at'] order by m.position)
       from public.workout_media m where m.workout_id = p_key::uuid), '[]'));
+  elsif p_kind = 'routine' then
+    -- With what the exercise is, for an app that does not know it yet.
+    doc := jsonb_set(doc, '{content,exercises}', coalesce((
+      select jsonb_agg(to_jsonb(e) - array['user_id', 'routine_id', 'position', 'created_at', 'updated_at'] || jsonb_build_object(
+        'exercise_name', x.name, 'exercise_type', x.type, 'equipment', x.equipment, 'primary_muscle', x.primary_muscle,
+        'secondary_muscles', x.secondary_muscles, 'bodyweight_factor', x.bodyweight_factor, 'load_entry', x.load_entry, 'sets', coalesce((
+          select jsonb_agg(to_jsonb(s) - array['user_id', 'routine_exercise_id', 'position', 'created_at', 'updated_at'] order by s.position)
+          from public.routine_sets s where s.routine_exercise_id = e.id), '[]')) order by e.position)
+      from public.routine_exercises e join public.exercises x on x.id = e.exercise_id where e.routine_id = p_key::uuid), '[]'));
+  elsif p_kind = 'exercise' then
+    doc := jsonb_set(doc, '{content,media}', coalesce((
+      select jsonb_agg(to_jsonb(m) - array['user_id', 'exercise_id', 'position', 'license', 'source', 'attribution', 'created_at', 'updated_at'] order by m.position)
+      from public.exercise_media m where m.exercise_id = p_key::uuid), '[]'));
   end if;
   return doc;
 end $$;
+
+-- Every path must lie in the folder of the item itself.
+create function private.check_paths(p_media jsonb, p_folder text) returns void
+language plpgsql immutable set search_path = '' as $$
+begin
+  if exists (select 1 from jsonb_array_elements(p_media) x (doc), unnest(array[x.doc ->> 'storage_path', x.doc ->> 'thumbnail_path']) path
+             where path is not null and not starts_with(path, p_folder)) then
+    raise exception 'a file of something else' using errcode = 'insufficient_privilege';
+  end if;
+end $$;
+
+-- What makes two versions of a routine really different: not its place in the list.
+create function private.routine_essence(p_content jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_array(p_content -> 'title', p_content -> 'notes', (
+    select jsonb_agg(jsonb_build_array(e.doc -> 'exercise_id', e.doc -> 'superset_group', e.doc -> 'rest_seconds', e.doc -> 'notes', (
+      select jsonb_agg(jsonb_build_array(s.doc -> 'set_type', s.doc -> 'weight_kg', s.doc -> 'reps', s.doc -> 'rep_min', s.doc -> 'rep_max',
+        s.doc -> 'duration_s', s.doc -> 'distance_m', s.doc -> 'custom_metric') order by s.n)
+      from jsonb_array_elements(e.doc -> 'sets') with ordinality s (doc, n))) order by e.n)
+    from jsonb_array_elements(p_content -> 'exercises') with ordinality e (doc, n)))
+$$;
 
 -- Writes one item as a whole and returns its new revision.
 create function private.sync_write(p_user uuid, p_kind text, p_key text, p_edited timestamptz, p_content jsonb) returns bigint
@@ -1575,6 +1615,11 @@ begin
   p_content := p_content || jsonb_build_object('user_id', p_user, 'edited_at', p_edited);
   if target.key_column is not null then
     p_content := p_content || jsonb_build_object(target.key_column, p_key);
+  end if;
+  -- Its folder was deleted on another phone meanwhile.
+  if p_kind = 'routine' and not exists (
+    select 1 from public.routine_folders f where f.user_id = p_user and f.id = (p_content ->> 'folder_id')::uuid) then
+    p_content := p_content || '{"folder_id": null}';
   end if;
   -- Columns this version of the app does not send keep their value.
   select string_agg(quote_ident(a.attname), ', '), string_agg(format('%1$I = excluded.%1$I', a.attname), ', ')
@@ -1608,21 +1653,38 @@ begin
     cross join lateral jsonb_populate_record(null::public.workout_sets, y.doc) r;
     -- An app version without photos sends no list and leaves them alone.
     if p_content ? 'media' then
-      if exists (select 1 from jsonb_array_elements(p_content -> 'media') x (doc), unnest(array[x.doc ->> 'storage_path', x.doc ->> 'thumbnail_path']) path
-                 where path is not null and not starts_with(path, p_user || '/' || p_key || '/')) then
-        raise exception 'a file of another workout' using errcode = 'insufficient_privilege';
-      end if;
+      perform private.check_paths(p_content -> 'media', p_user || '/' || p_key || '/');
       delete from public.workout_media where workout_id = p_key::uuid;
       insert into public.workout_media (id, user_id, workout_id, kind, storage_path, thumbnail_path, width, height, position)
       select r.id, p_user, p_key::uuid, r.kind, r.storage_path, r.thumbnail_path, r.width, r.height, x.n - 1
       from jsonb_array_elements(p_content -> 'media') with ordinality x (doc, n)
       cross join lateral jsonb_populate_record(null::public.workout_media, x.doc) r;
     end if;
+  elsif p_kind = 'routine' then
+    delete from public.routine_exercises where routine_id = p_key::uuid;
+    insert into public.routine_exercises (id, user_id, routine_id, exercise_id, position, superset_group, rest_seconds, notes)
+    select r.id, p_user, p_key::uuid, r.exercise_id, x.n - 1, r.superset_group, r.rest_seconds, r.notes
+    from jsonb_array_elements(p_content -> 'exercises') with ordinality x (doc, n)
+    cross join lateral jsonb_populate_record(null::public.routine_exercises, x.doc) r;
+    insert into public.routine_sets (id, user_id, routine_exercise_id, position, set_type, weight_kg, weight_entered,
+      weight_unit, reps, rep_min, rep_max, duration_s, distance_m, distance_entered, distance_unit, custom_metric)
+    select r.id, p_user, (x.doc ->> 'id')::uuid, y.n - 1, r.set_type, r.weight_kg, r.weight_entered,
+      r.weight_unit, r.reps, r.rep_min, r.rep_max, r.duration_s, r.distance_m, r.distance_entered, r.distance_unit, r.custom_metric
+    from jsonb_array_elements(p_content -> 'exercises') x (doc)
+    cross join lateral jsonb_array_elements(x.doc -> 'sets') with ordinality y (doc, n)
+    cross join lateral jsonb_populate_record(null::public.routine_sets, y.doc) r;
+  elsif p_kind = 'exercise' and p_content ? 'media' then
+    perform private.check_paths(p_content -> 'media', p_user || '/' || p_key || '/');
+    delete from public.exercise_media where exercise_id = p_key::uuid;
+    insert into public.exercise_media (id, exercise_id, user_id, kind, storage_path, thumbnail_path, width, height, position)
+    select r.id, p_key::uuid, p_user, r.kind, r.storage_path, r.thumbnail_path, r.width, r.height, x.n - 1
+    from jsonb_array_elements(p_content -> 'media') with ordinality x (doc, n)
+    cross join lateral jsonb_populate_record(null::public.exercise_media, x.doc) r;
   end if;
   return new_rev;
 end $$;
 
--- One change. The later edit wins as a whole; a workout that loses is kept in sync_conflicts.
+-- One change. The later edit wins as a whole; a workout or a routine that loses is kept in sync_conflicts.
 create function private.sync_apply(p_user uuid, p_device uuid, p_change jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -1635,6 +1697,7 @@ declare
   gone record;
   server_rev bigint;
   server_time timestamptz;
+  worth_keeping boolean;
 begin
   select * into target from private.sync_target(v_kind);
   if not found or edited is null or v_key is null or (p_change ->> 'op') not in ('upsert', 'delete') then
@@ -1647,13 +1710,15 @@ begin
   server_time := coalesce((current ->> 'edited_at')::timestamptz, gone.deleted_at);
 
   if server_rev > coalesce((p_change ->> 'base_rev')::bigint, 0) then
+    worth_keeping := v_kind = 'workout' or v_kind = 'routine'
+      and private.routine_essence(current -> 'content') is distinct from private.routine_essence(p_change -> 'content');
     if server_time > edited then
-      if v_kind = 'workout' and p_change ->> 'op' = 'upsert' then
+      if worth_keeping and p_change ->> 'op' = 'upsert' then
         insert into public.sync_conflicts (user_id, kind, entity_key, losing_version, losing_device_id)
         values (p_user, v_kind, v_key, p_change -> 'content', p_device);
       end if;
       return jsonb_build_object('status', 'ok', 'rev', server_rev, 'kept', 'server', 'item', current);
-    elsif v_kind = 'workout' and current is not null then
+    elsif worth_keeping and current is not null then
       insert into public.sync_conflicts (user_id, kind, entity_key, losing_version)
       values (p_user, v_kind, v_key, current -> 'content');
     end if;
@@ -1730,6 +1795,9 @@ begin
   p_limit := least(greatest(coalesce(p_limit, 100), 1), 200);
   with changed as (
     select 'settings' as kind, 'me' as key, x.rev, false as gone from public.user_settings x where x.user_id = me and x.rev > p_since
+    union all select 'exercise', x.id::text, x.rev, false from public.exercises x where x.user_id = me and x.rev > p_since
+    union all select 'folder', x.id::text, x.rev, false from public.routine_folders x where x.user_id = me and x.rev > p_since
+    union all select 'routine', x.id::text, x.rev, false from public.routines x where x.user_id = me and x.rev > p_since
     union all select 'profile_private', 'me', x.rev, false from public.profile_private x where x.user_id = me and x.rev > p_since
     union all select 'exercise_pref', x.exercise_id::text, x.rev, false from public.exercise_prefs x where x.user_id = me and x.rev > p_since
     union all select 'pinned_note', x.id::text, x.rev, false from public.pinned_notes x where x.user_id = me and x.rev > p_since

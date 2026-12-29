@@ -13,3 +13,4 @@ export * from './search.ts';
 export * from './clock.ts';
 export * from './plates.ts';
 export * from './warmup.ts';
+export * from './routine.ts';

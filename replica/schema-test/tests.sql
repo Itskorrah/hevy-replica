@@ -460,6 +460,50 @@ select t.ok((select count(*) = 0 from public.pinned_notes) and (select count(*) 
   and (select count(*) = 0 from public.workout_media where storage_path like t.id('fay') || '%'), 'notes, plates, body weight and photos of others cannot be read');
 reset role;
 
+-- Own exercises, folders and routines.
+create function t.plan(title text, ex text, kg numeric, sid text, folder uuid default null, place int default 0) returns jsonb language sql as $$
+  select jsonb_build_object('title', title, 'notes', null, 'folder_id', folder, 'position', place, 'visibility', 'private', 'exercises', jsonb_build_array(
+    jsonb_build_object('id', t.id(sid || 'e'), 'exercise_id', t.id(ex), 'superset_group', null, 'rest_seconds', 120, 'notes', 'Slow', 'sets', jsonb_build_array(
+      jsonb_build_object('id', t.id(sid || '1'), 'set_type', 'warmup', 'weight_kg', 45.3592, 'weight_entered', 100, 'weight_unit', 'lb', 'reps', 10, 'rep_min', null, 'rep_max', null),
+      jsonb_build_object('id', t.id(sid || '2'), 'set_type', 'normal', 'weight_kg', kg, 'weight_entered', kg, 'weight_unit', 'kg', 'reps', null, 'rep_min', 8, 'rep_max', 12)))))
+$$;
+create function t.own(name text, file text) returns jsonb language sql as $$
+  select jsonb_build_object('name', name, 'type', 'weight_reps', 'equipment', 'machine', 'primary_muscle', 'chest', 'secondary_muscles', jsonb_build_array('triceps'),
+    'leaderboard_eligible', true, 'media', jsonb_build_array(jsonb_build_object('id', t.id(name || 'm'), 'kind', 'image', 'storage_path', file, 'thumbnail_path', null, 'width', 800, 'height', 600)))
+$$;
+grant execute on all functions in schema t to authenticated;
+select t.be('fay'); set role authenticated;
+insert into t.a values
+  ('own ex', t.push('p1', 'r1', 'exercise', t.id('fx')::text, 'upsert', 0, '2026-07-01 10:00Z', t.own('Hall press', t.id('fay') || '/' || t.id('fx') || '/a.jpg'))),
+  ('own ex file', t.push('p1', 'r2', 'exercise', t.id('fx2')::text, 'upsert', 0, now(), t.own('Stolen picture', t.id('ann') || '/' || t.id('fx2') || '/a.jpg'))),
+  ('built-in', t.push('p1', 'r3', 'exercise', t.id('bench')::text, 'upsert', 0, now(), t.own('Mine now', t.id('fay') || '/' || t.id('bench') || '/a.jpg'))),
+  ('folder', t.push('p1', 'r4', 'folder', t.id('ff')::text, 'upsert', 0, '2026-07-01 10:00Z', '{"title": "Push and pull", "position": 0}')),
+  ('routine', t.push('p1', 'r5', 'routine', t.id('fr1')::text, 'upsert', 0, '2026-07-01 10:00Z', t.plan('Push', 'fx', 80, 'fr1', t.id('ff'))));
+select t.ok((select bool_and(v ->> 'status' = 'ok') from t.a where k in ('own ex', 'folder', 'routine')), 'sync: an own exercise, a folder and a routine are taken');
+select t.ok((select bool_and(v ->> 'status' = 'refused') from t.a where k in ('own ex file', 'built-in')), 'sync: nobody takes a file of someone else or a built-in exercise');
+select t.ok((select user_id = t.id('fay') and not leaderboard_eligible from public.exercises where id = t.id('fx')), 'sync: an own exercise never gets on a leaderboard');
+select t.ok((select i -> 'content' -> 'media' -> 0 ->> 'width' = '800' from jsonb_array_elements(public.sync_pull(0) -> 'items') i where i ->> 'key' = t.id('fx')::text), 'sync: with its picture');
+select t.ok((select i -> 'content' -> 'folder_id' = to_jsonb(t.id('ff')) and i #>> '{content,exercises,0,exercise_name}' = 'Hall press' and i #>> '{content,exercises,0,sets,1,rep_max}' = '12'
+  and i #>> '{content,exercises,0,sets,0,weight_unit}' = 'lb' from jsonb_array_elements(public.sync_pull(0) -> 'items') i where i ->> 'kind' = 'routine'), 'sync: another phone gets the whole routine');
+insert into t.a select 'moved', t.push('p1', 'r6', 'routine', t.id('fr1')::text, 'upsert', (v ->> 'rev')::bigint, '2026-07-01 11:00Z', t.plan('Push', 'fx', 80, 'fr1', t.id('ff'), 3)) from t.a where k = 'routine';
+insert into t.a select 'moved elsewhere', t.push('p2', 'r7', 'routine', t.id('fr1')::text, 'upsert', (v ->> 'rev')::bigint, '2026-07-01 12:00Z', t.plan('Push', 'fx', 80, 'fr1', t.id('ff'), 5)) from t.a where k = 'routine';
+select t.ok((select position = 5 from public.routines where id = t.id('fr1')) and (select count(*) = 0 from public.sync_conflicts where kind = 'routine'), 'sync: another place in the list is no conflict');
+insert into t.a select 'heavier', t.push('p1', 'r8', 'routine', t.id('fr1')::text, 'upsert', (v ->> 'rev')::bigint, '2026-07-01 13:00Z', t.plan('Push', 'fx', 85, 'fr1', t.id('ff'), 5)) from t.a where k = 'moved';
+select t.ok((select count(*) = 1 from public.sync_conflicts where kind = 'routine'), 'sync: the routine that lost is kept');
+insert into t.a select 'no folder', t.push('p2', 'r9', 'folder', t.id('ff')::text, 'delete', (v ->> 'rev')::bigint, '2026-07-01 14:00Z') from t.a where k = 'folder';
+select t.ok((select folder_id is null and rev > (select (v ->> 'rev')::bigint from t.a where k = 'heavier') from public.routines where id = t.id('fr1')), 'sync: a routine outlives its folder, and the phones hear of it');
+insert into t.a select 'late folder', t.push('p1', 'r10', 'routine', t.id('fr2')::text, 'upsert', 0, '2026-07-01 15:00Z', t.plan('Pull', 'bench', 60, 'fr2', t.id('ff')));
+select t.ok((select folder_id is null from public.routines where id = t.id('fr2')), 'sync: a routine for a deleted folder is taken without it');
+reset role;
+select t.ok((select count(*) = 0 from public.sync_tombstones where kind = 'routine'), 'sync: rewriting a routine leaves no trace of a deletion');
+select t.be('bob'); set role authenticated;
+select t.ok((select count(*) = 0 from public.exercises where user_id = t.id('fay')) and (select count(*) = 0 from public.exercise_media where user_id = t.id('fay'))
+  and (select count(*) = 0 from public.routine_folders where user_id = t.id('fay')) and (select count(*) = 0 from public.routines where user_id = t.id('fay'))
+  and (select count(*) = 0 from public.routine_sets where user_id = t.id('fay')), 'own exercises, folders and routines of others cannot be read');
+insert into t.a values ('not mine', t.push('p1', 'r11', 'routine', t.id('br')::text, 'upsert', 0, now(), t.plan('With her exercise', 'fx', 60, 'br')));
+select t.ok((select v ->> 'status' = 'refused' from t.a where k = 'not mine'), 'sync: a routine cannot use an exercise of someone else');
+reset role;
+
 -- Someone else, and nobody.
 select t.be('bob'); set role authenticated;
 select t.ok((public.sync_pull(0) ->> 'items') not like '%Good%', 'sync: a pull holds only your own data');

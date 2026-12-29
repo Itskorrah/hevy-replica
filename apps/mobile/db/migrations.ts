@@ -229,5 +229,26 @@ DROP TABLE session;
 ALTER TABLE session_2 RENAME TO session;
 `;
 
-export const MIGRATIONS: Migration[] = [{ version: 1, sql: v1 }, { version: 2, sql: v2 }];
+/** Milestone 3: a picture of an own exercise, and a routine in the editor. */
+const v3 = `
+CREATE TABLE exercise_media (
+  id TEXT PRIMARY KEY NOT NULL,
+  exercise_id TEXT NOT NULL REFERENCES exercises(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL, width INTEGER, height INTEGER, position INTEGER NOT NULL,
+  storage_path TEXT, thumbnail_path TEXT
+);
+CREATE INDEX exercise_media_exercise ON exercise_media (exercise_id, position);
+CREATE INDEX workouts_routine ON workouts (routine_id, started_at);
+
+CREATE TABLE session_3 (
+  id TEXT PRIMARY KEY NOT NULL CHECK (id IN ('current', 'past', 'routine')),
+  document TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+INSERT INTO session_3 SELECT id, document, updated_at FROM session;
+DROP TABLE session;
+ALTER TABLE session_3 RENAME TO session;
+`;
+
+export const MIGRATIONS: Migration[] = [{ version: 1, sql: v1 }, { version: 2, sql: v2 }, { version: 3, sql: v3 }];
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;
