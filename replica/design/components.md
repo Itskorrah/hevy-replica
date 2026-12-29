@@ -201,6 +201,10 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 - **states** loading, ready, failed (tap to retry), video with play button. Never plays by itself, no sound until asked
 - **a11y** "Photo 2 of 3"; the author can add a description. Playback control: **part**, Stage 4
 
+### Media tiles — `MediaTiles` · built
+- Small squares with a cross while a workout is saved or changed, then a camera tile to add more. **states** none (one wide button), up to three, video, working, full (says why), file missing
+- **a11y** "Photo 1" opens it, "Remove Photo 1" takes it out · **used on** S23, S26
+
 ### Avatar — `Avatar` · built
 - **variants** 44, 88, versus (two side by side) · **states** photo, first letter, failed photo falls back to the letter · square with round corners, so it never looks like a radio button
 
@@ -243,6 +247,15 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 - **states** ticked, own exercise without a drawing (a barbell sign), large text (the count moves under the name)
 - While choosing, the drawing is a button of its own that opens the exercise · **a11y** checkbox or button; the drawing is "Show {name}"
 
+### Sort list — `SortList` · built
+- One line of the same height per item, dragged by the handle at the end. The others make room; near an edge the list scrolls along. Superset rail and "A1" stay visible
+- **states** resting, lifted, reduced motion (the others jump instead of sliding)
+- **a11y** each line says its place, with "Move up" and "Move down" as actions · **used on** S13, S18, S26
+
+### Stepper — `Stepper` · built
+- A small number between minus and plus, for counts and settings. For training values it is always the keypad
+- **states** at the least, at the most · **a11y** one adjustable control · **used on** S21, S45
+
 ### Option card — `OptionCard` · built
 - One of many with a sentence of explanation · **states** selected, suggested, disabled · **a11y** radio button
 
@@ -253,6 +266,7 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 ### Banner — `Banner` · built
 - **variants** record, warning, offline, information, error
 - Slides in at the top below the header, never over the rest bar. A record leaves after 4 seconds; warnings stay. Several records at once become one: "3 records"
+- Slides in from the bottom for Undo and for hints, above the rest bar
 - **a11y** read politely, without moving focus; with a screen reader on it stays until dismissed
 
 ### Share card — `ShareCard` · built
@@ -270,6 +284,10 @@ At the bottom of the workout, **only while resting**. The minimised workout is a
 - Says what is lost, in numbers. The safe choice is the filled button. Danger has an outline
 - **states** working, third choice · **a11y** focus on the title; the escape gesture means cancel
 - Only for things that cannot be undone. Everything else happens at once and offers Undo
+
+## Typed text
+
+`Linked` shows notes and descriptions. Web addresses in them are underlined and open in the browser.
 
 ## Undo
 

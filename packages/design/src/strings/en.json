@@ -73,6 +73,7 @@
   "post.private": "Only you",
   "media.position": "{n} of {total}",
   "media.failed": "Could not load",
+  "media.remove": "Remove {name}",
   "stat.up": "up {value}",
   "stat.down": "down {value}",
   "stat.same": "no change",
@@ -96,5 +97,10 @@
   "field.show": "Show {label}",
   "field.hide": "Hide {label}",
   "field.showShort": "Show",
-  "field.hideShort": "Hide"
+  "field.hideShort": "Hide",
+  "sort.position": "{n} of {total}",
+  "sort.up": "Move up",
+  "sort.down": "Move down",
+  "stepper.less": "Less",
+  "stepper.more": "More"
 }

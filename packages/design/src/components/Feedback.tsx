@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeOut, SlideInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { FadeOut, SlideInDown, SlideInUp, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { motion, radius, size, space, useTheme, type Colors, type IconName } from '../theme';
 import { Icon } from '../ui/Icon';
 import { T } from '../ui/T';
 import { Button, IconButton } from './Button';
 
 export type BannerKind = 'record' | 'warning' | 'offline' | 'info' | 'error';
-interface BannerProps { kind: BannerKind; title: string; detail?: string; action?: { label: string; onPress: () => void }; onDismiss?: () => void }
+interface BannerProps { kind: BannerKind; title: string; detail?: string; action?: { label: string; onPress: () => void }; onDismiss?: () => void; /** The edge it slides in from. */ from?: 'top' | 'bottom' }
 
 const tone: Record<BannerKind, { bg: keyof Colors; fg: keyof Colors; icon: IconName }> = {
   record: { bg: 'record', fg: 'onRecord', icon: 'record' },
@@ -18,12 +18,12 @@ const tone: Record<BannerKind, { bg: keyof Colors; fg: keyof Colors; icon: IconN
 };
 
 /** Slides in at the top and is read out once. Never covers the rest bar or the row being logged. */
-export function Banner({ kind, title, detail, action, onDismiss }: BannerProps) {
+export function Banner({ kind, title, detail, action, onDismiss, from = 'top' }: BannerProps) {
   const { c, s, reduceMotion } = useTheme();
   const { bg, fg, icon } = tone[kind];
   return (
     <Animated.View
-      entering={reduceMotion ? undefined : SlideInUp.duration(motion.base)}
+      entering={reduceMotion ? undefined : (from === 'top' ? SlideInUp : SlideInDown).duration(motion.base)}
       exiting={reduceMotion ? undefined : FadeOut.duration(motion.fast)}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"

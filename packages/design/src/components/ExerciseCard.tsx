@@ -5,6 +5,7 @@ import type { LoadEntry } from '../logic/setTable';
 import { radius, size, space, useTheme, type Colors } from '../theme';
 import { Icon } from '../ui/Icon';
 import { Press } from '../ui/Press';
+import { Linked } from '../ui/Linked';
 import { T } from '../ui/T';
 import { Button, IconButton } from './Button';
 import { ExerciseFigure } from './ExerciseFigure';
@@ -37,13 +38,16 @@ interface Props {
   onMenu?: () => void;
   onRest?: () => void;
   onNote?: () => void;
+  onPinnedNote?: () => void;
   onAddSet?: () => void;
+  /** Holding the name starts sorting. */
+  onHold?: () => void;
 }
 
 const trendIcon = { up: 'trendUp', flat: 'trendFlat', down: 'trendDown' } as const;
 
 /** One exercise with its sets. Full width and flat: the figures get the room, not the frame. */
-export function ExerciseCard({ name, figure, load, loadLabel, rest, note, pinnedNote, superset, trend, warning, collapsed, summary, children, onName, onMenu, onRest, onNote, onAddSet }: Props) {
+export function ExerciseCard({ name, figure, load, loadLabel, rest, note, pinnedNote, superset, trend, warning, collapsed, summary, children, onName, onMenu, onRest, onNote, onPinnedNote, onAddSet, onHold }: Props) {
   const { c, s, large } = useTheme();
   const rail = superset && c[`data${superset.color}` as keyof Colors];
   return (
@@ -51,7 +55,7 @@ export function ExerciseCard({ name, figure, load, loadLabel, rest, note, pinned
       <View style={styles.head}>
         {collapsed && <Icon name="drag" color="textMuted" />}
         {figure && !large && <ExerciseFigure spec={figure} pose="end" size={48} />}
-        <Press onPress={onName} disabled={!onName} accessibilityLabel={[name, superset && s('exercise.superset', { letter: superset.letter, n: superset.position }), loadLabel].filter(Boolean).join('. ')} style={styles.name}>
+        <Press onPress={onName} onLongPress={onHold} disabled={!onName} accessibilityLabel={[name, superset && s('exercise.superset', { letter: superset.letter, n: superset.position }), loadLabel].filter(Boolean).join('. ')} style={styles.name}>
           <T kind="title" numberOfLines={large ? 4 : 2}>{name}</T>
           {(superset || trend || summary || loadLabel) && (
             <View style={styles.line}>
@@ -74,7 +78,7 @@ export function ExerciseCard({ name, figure, load, loadLabel, rest, note, pinned
               <T kind="small" style={styles.shrink}>{warning}</T>
             </View>
           )}
-          {pinnedNote && <Note icon="pin" text={pinnedNote} onPress={onNote} />}
+          {pinnedNote && <Note icon="pin" text={pinnedNote} onPress={onPinnedNote} />}
           {(note || onNote) && <Note icon="note" text={note || s('exercise.addNote')} onPress={onNote} quiet={!note} />}
           {onRest && (
             <Press onPress={onRest} accessibilityLabel={rest ? s('exercise.rest', { time: rest }) : s('exercise.restOff')} style={styles.note}>
@@ -95,7 +99,7 @@ function Note({ icon, text, onPress, quiet }: { icon: 'pin' | 'note'; text: stri
   return (
     <Press onPress={onPress} disabled={!onPress} accessibilityLabel={text} style={styles.note}>
       <Icon name={icon} size={17} color="textMuted" filled={icon === 'pin'} />
-      <T kind="small" color={quiet ? 'textMuted' : 'text'} style={styles.shrink}>{text}</T>
+      <Linked kind="small" color={quiet ? 'textMuted' : 'text'} style={styles.shrink}>{text}</Linked>
     </Press>
   );
 }
