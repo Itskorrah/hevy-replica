@@ -27,7 +27,7 @@ export function sampleWorkouts(count: number): Workout[] {
     const durationS = 3000 + ((i * 431) % 1500);
     return {
       id: id(), title: day.title, description: i % 5 === 4 ? 'Slept badly, kept it light.' : '', routineId: null,
-      startedAt, endedAt: startedAt + durationS * 1000, timeZone: timeZone(), localDate: date, durationS, bodyWeightKg: 78,
+      startedAt, endedAt: startedAt + durationS * 1000, timeZone: timeZone(), localDate: date, durationS, bodyWeightKg: 78, visibility: 'private', media: [],
       exercises: day.plan.map(([slug, from, step, reps, sets, restSeconds]) => {
         const e = bySlug.get(slug)!;
         const kg = Math.max(0, Math.round((from + step * Math.min(week, 60) - (i % 5 === 4 ? step * 3 : 0)) / 1.25) * 1.25);

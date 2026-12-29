@@ -5,7 +5,9 @@ import { openDatabaseSync } from 'expo-sqlite';
 import { getStore } from '../../lib/boot';
 import { live, timeZone, today, trainingChanged } from '../../lib/data';
 import { addExercises } from '../workout/add';
-import { editor, tickSet } from '../workout/editor';
+import { desks, tickSet } from '../workout/desk';
+
+const { editor } = desks.live;
 
 const pick = <T,>(list: T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
 const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
@@ -38,29 +40,29 @@ function act(): void {
   const { session } = live.get();
   if (!session) {
     live.begin({ title: '', timeZone: timeZone() });
-    return addExercises([pick(exercises)!.id, pick(exercises)!.id]);
+    return addExercises(desks.live, [pick(exercises)!.id, pick(exercises)!.id]);
   }
   const all = session.exercises.flatMap((e) => e.sets);
   const open = all.filter((s) => !s.done);
   const chance = Math.random();
   if (session.finishing || (all.length > 30 && chance < 0.2)) {
     if (!session.finishing) return void live.send({ type: 'finish' });
-    live.complete(toWorkout(session, { now: getStore().now(), title: 'Kill test', localDate: today(), bodyWeightKg: null }));
+    live.complete(toWorkout(session, { now: getStore().now(), title: 'Kill test', localDate: today(), bodyWeightKg: null, visibility: 'private' }));
     return trainingChanged();
   }
   const set = pick(open);
   if (!set || chance < 0.2) return void live.send({ type: 'add_set', exerciseId: pick(session.exercises)!.id, setId: randomUUID() });
   if (chance < 0.7) {
     // An empty set opens the keypad instead, so the numbers are typed the way a finger does.
-    if (tickSet(set.id, null).logged) return;
+    if (tickSet(desks.live, set.id, null).logged) return;
     for (let i = 0; i < 4 && editor.get(); i += 1) {
       editor.press({ type: 'digit', digit: 1 + Math.floor(Math.random() * 8) });
-      tickSet(set.id, null);
+      tickSet(desks.live, set.id, null);
     }
     return editor.close();
   }
   if (chance < 0.8) return void live.send({ type: 'edit_workout', values: { note: `Note ${Math.floor(Math.random() * 1e6)}` } });
   if (chance < 0.9) return void live.send({ type: 'delete_set', setId: set.id });
   const done = pick(all.filter((s) => s.done));
-  if (done) tickSet(done.id, null);
+  if (done) tickSet(desks.live, done.id, null);
 }

@@ -1,29 +1,32 @@
 import { Button, Header, size, space, useTheme } from '@log/design';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../../lib/i18n';
-import { addExercises } from '../workout/add';
+import { addExercises, replaceExercise } from '../workout/add';
+import { desks, type Desk } from '../workout/desk';
 import { ExerciseList } from './ExerciseList';
 
-/** S16 while a workout runs: tick one or many, then add them in that order. */
+/** S16 while a workout runs or is changed: tick one or many, then add them in that order. To replace one, a tap is enough. */
 export function PickerScreen() {
   const { c, large } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { desk: kind = 'live', replace } = useLocalSearchParams<{ desk?: Desk['kind']; replace?: string }>();
+  const desk = desks[kind];
   const [picked, setPicked] = useState<string[]>([]);
   const add = (superset: boolean) => {
-    addExercises(picked, superset);
+    addExercises(desk, picked, superset);
     router.back();
   };
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flex: 1, width: '100%', maxWidth: size.readable, alignSelf: 'center' }}>
-        <Header title={t('picker.title')} start={<Button label={t('common.cancel')} variant="text" small onPress={() => router.back()} />} topInset={insets.top} />
+        <Header title={t(replace ? 'picker.replace' : 'picker.title')} start={<Button label={t('common.cancel')} variant="text" small onPress={() => router.back()} />} topInset={insets.top} />
         <ExerciseList
           picked={picked}
-          onPress={(id) => setPicked((all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]))}
+          onPress={(id) => replace ? (replaceExercise(desk, replace, id), router.back()) : setPicked((all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]))}
           onFigure={(id) => router.push({ pathname: '/exercises/[id]', params: { id } })}
         />
         {picked.length > 0 && (

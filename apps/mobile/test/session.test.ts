@@ -54,7 +54,7 @@ describe('the workout in progress', () => {
     live.send({ type: 'complete_set', setId: 'a' });
     live.send({ type: 'finish' });
     const session = live.get().session!;
-    const done = toWorkout(session, { now: store.now(), title: 'Chest', localDate: '2026-12-29', bodyWeightKg: null });
+    const done = toWorkout(session, { now: store.now(), title: 'Chest', localDate: '2026-12-29', bodyWeightKg: null, visibility: 'private' });
     const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
     store.raw.exec("create trigger full before delete on session begin select raise(abort, 'disk full'); end");
     expect(live.complete(done)).toBe(false);

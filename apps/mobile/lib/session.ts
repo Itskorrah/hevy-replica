@@ -1,6 +1,6 @@
 import { apply, startSession, type Command, type Session, type Workout } from '@log/core';
 import { atomically, type Store } from '../db/client';
-import { clearSession, loadSession, saveSession } from '../db/session';
+import { clearSession, loadSession, saveSession, type Slot } from '../db/session';
 import { saveWorkout } from '../db/workouts';
 
 /** A command without its time, which is added when it is sent. */
@@ -12,15 +12,17 @@ export interface Live {
   failed: boolean;
 }
 
+export type SessionStore = ReturnType<typeof sessionStore>;
+
 /**
- * The workout in progress. Every change is on disk before anything on the screen says it happened, so what you see
+ * A workout being logged, or an earlier one being changed. Every change is on disk before anything on the screen says it happened, so what you see
  * is always what survives the app being killed.
  */
-export function sessionStore(open: () => Store) {
+export function sessionStore(open: () => Store, slot: Slot = 'current') {
   let live: Live | null = null;
   const listeners = new Set<() => void>();
   let trace: ((step: 'before' | 'after', session: Session | null, saved: string | null) => void) | undefined;
-  const get = (): Live => (live ??= { session: loadSession(open()), failed: false });
+  const get = (): Live => (live ??= { session: loadSession(open(), slot), failed: false });
   const show = (next: Live) => {
     live = next;
     listeners.forEach((l) => l());
@@ -50,24 +52,26 @@ export function sessionStore(open: () => Store) {
     begin(o: { title: string; timeZone: string; routineId?: string | null }): boolean {
       if (get().session) return false;
       const session = startSession({ ...o, id: open().id(), at: open().now() });
-      return store(() => saveSession(open(), session), session);
+      return store(() => saveSession(open(), session, slot), session);
     },
+    /** Opens an earlier workout. Unsaved changes to another one are gone: the screen asks before that. */
+    load: (session: Session): boolean => store(() => saveSession(open(), session, slot), session),
     /** True when the change is stored, or was already true. */
     send(action: Action): boolean {
       const { session } = get();
       if (!session) return false;
       const next = apply(session, { ...action, at: open().now() } as Command);
-      return next === session || store(() => saveSession(open(), next), next);
+      return next === session || store(() => saveSession(open(), next, slot), next);
     },
-    discard: (): boolean => store(() => clearSession(open()), null),
+    discard: (): boolean => store(() => clearSession(open(), slot), null),
     /** The finished workout is written and the running one removed in one step: there is never both or neither. */
-    complete(workout: Workout): boolean {
+    complete(workout: Workout, source?: 'phone' | 'manual'): boolean {
       const { session } = get();
       if (!session) return false;
       const completedAt = Object.fromEntries(session.exercises.flatMap((e) => e.sets).flatMap((s) => (s.completedAt === null ? [] : [[s.id, s.completedAt]])));
       return store(() => atomically(open(), () => {
-        saveWorkout(open(), workout, { completedAt });
-        clearSession(open());
+        saveWorkout(open(), workout, { completedAt, source });
+        clearSession(open(), slot);
       }), null, workout.id);
     },
     /** Watches every write. Only the kill test does (features/lab). */

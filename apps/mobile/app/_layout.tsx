@@ -11,7 +11,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { OpenFailure } from '../features/shell/OpenFailure';
 import { openWorkout } from '../features/shell/WorkoutBar';
 import { startAccount } from '../lib/account';
+import { startAlerts } from '../lib/alerts';
 import { LAB } from '../lib/lab';
+import { sweepMedia } from '../lib/media';
 import { boot, settings } from '../lib/boot';
 import { useResource } from '../lib/live';
 
@@ -34,6 +36,7 @@ function Screens() {
         <Stack.Screen name="workout/index" dangerouslySingular options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="workout/save" options={{ gestureEnabled: false }} />
         <Stack.Screen name="workout/done/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="workouts/edit" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom', gestureEnabled: false }} />
         <Stack.Screen name="exercises/pick" options={{ animation: reduceMotion ? 'fade' : 'slide_from_bottom' }} />
         <Stack.Protected guard={LAB}><Stack.Screen name="lab" /></Stack.Protected>
         <Stack.Protected guard={__DEV__}>
@@ -62,6 +65,9 @@ function start(): { error?: unknown } {
   try {
     boot();
     startAccount();
+    startAlerts();
+    // Not worth making the first screen wait.
+    setTimeout(sweepMedia, 5000);
     return {};
   } catch (error) {
     console.error(error);

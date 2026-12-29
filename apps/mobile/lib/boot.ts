@@ -3,7 +3,7 @@ import { getCalendars, getLocales } from 'expo-localization';
 import type { Store } from '../db/client';
 import { openStore } from '../db/open';
 import { seedExercises } from '../db/exercises';
-import { ensureSettings } from '../db/settings';
+import { ensureSettings, updateSettings, type SettingsPatch } from '../db/settings';
 import { regionDefaults } from './region';
 import { resource } from './live';
 
@@ -26,3 +26,9 @@ export function getStore(): Store {
 }
 
 export const settings = resource(() => ensureSettings(getStore(), region()));
+
+/** Stores what someone chose in the settings and shows it everywhere at once. */
+export function changeSettings(patch: SettingsPatch): void {
+  updateSettings(getStore(), patch);
+  settings.refresh();
+}

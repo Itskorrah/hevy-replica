@@ -12,6 +12,7 @@ import { trainingChanged } from './data';
 import type { TextKey } from './i18n';
 import { keychain } from './keychain';
 import { resource } from './live';
+import { mediaServer, sendMedia } from './mediaBackup';
 
 const url = process.env.EXPO_PUBLIC_SERVER_URL;
 const key = process.env.EXPO_PUBLIC_SERVER_KEY;
@@ -71,6 +72,9 @@ export function backUp(): Promise<void> {
           settings.refresh();
           trainingChanged();
         }
+        // Files go last: numbers are small and matter more. Each one that arrives queues its workout again.
+        mediaServer({ client: client(), userId: data.session.user.id });
+        if (await sendMedia()) again = true;
         say({ backup: 'done' });
       } catch (error) {
         console.warn('Backup', error);
@@ -130,7 +134,7 @@ export async function join(): Promise<void> {
   await backUp();
 }
 
-export const leave = async (): Promise<void> => { await client().auth.signOut({ scope: 'local' }); };
+export const leave = async (): Promise<void> => { mediaServer(null); await client().auth.signOut({ scope: 'local' }); };
 
 type Outcome = { error: TextKey } | { mail: true } | { ask: number } | { joined: true };
 

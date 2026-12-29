@@ -2,6 +2,7 @@ import { Header, size, useTheme } from '@log/design';
 import type { ReactNode } from 'react';
 import { ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NoticeBar } from './NoticeBar';
 import { useWorkoutElsewhere, WorkoutBar } from './WorkoutBar';
 
 interface Props {
@@ -34,7 +35,10 @@ export function Screen({ title, big, onBack, end, children, body, footer, conten
         >
           {children}
         </ScrollView>}
-        {footer}
+        <View>
+          <NoticeBar inset={onBack && !footer && !running ? insets.bottom : 0} />
+          {footer}
+        </View>
       </View>
       {running && <View style={{ backgroundColor: c.surfaceRaised, paddingBottom: insets.bottom }}><WorkoutBar /></View>}
     </View>

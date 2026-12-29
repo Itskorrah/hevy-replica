@@ -11,6 +11,10 @@ export function SettingsScreen() {
   return (
     <Screen title={t('settings.title')} onBack={() => router.back()}>
       {accountsExist && <ListGroup title={t('account.title')}><BackupRow /></ListGroup>}
+      <ListGroup title={t('settings.training')}>
+        <ListRow title={t('settings.workout')} icon="train" onPress={() => router.push('/settings/workout')} />
+        <ListRow title={t('settings.sounds')} icon="sound" onPress={() => router.push('/settings/sounds')} />
+      </ListGroup>
       <ListGroup title={t('settings.help')}>
         <ListRow title={t('settings.licences')} onPress={() => router.push('/licences')} />
         {__DEV__ && <ListRow title={t('settings.gallery')} onPress={() => router.push('/gallery')} />}

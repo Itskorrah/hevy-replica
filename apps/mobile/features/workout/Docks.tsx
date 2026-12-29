@@ -2,22 +2,25 @@ import { matchPrevious, type Rest, type Session } from '@log/core';
 import { clock, Keypad, RestBar, secondsLeft, stepFor, useNow, useTheme, type KeypadHint, type Rpe } from '@log/design';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { library, live } from '../../lib/data';
+import { settings } from '../../lib/boot';
+import { library } from '../../lib/data';
 import { findSet, type Edit } from '../../lib/editor';
 import { t } from '../../lib/i18n';
 import { useFormat } from '../../lib/use';
 import { lastSets } from './add';
-import { editor } from './editor';
+import { useDesk } from './desk';
 
 /** The rest between sets, and nothing once it is over. */
-export function RestDock({ rest }: { rest: Rest }) {
+export function RestDock({ rest, onTime }: { rest: Rest; onTime: () => void }) {
+  const { live } = useDesk();
   const insets = useSafeAreaInsets();
   const now = useNow(true);
   if (rest.endsAt <= now) return null;
-  return <RestBar startedAt={rest.startedAt} endsAt={rest.endsAt} bottomInset={insets.bottom} onAdjust={(seconds) => live.send({ type: 'adjust_rest', seconds })} onSkip={() => live.send({ type: 'skip_rest' })} />;
+  return <RestBar startedAt={rest.startedAt} endsAt={rest.endsAt} bottomInset={insets.bottom} onAdjust={(seconds) => live.send({ type: 'adjust_rest', seconds })} onSkip={() => live.send({ type: 'skip_rest' })} onTime={onTime} />;
 }
 
-export function KeypadDock({ session, edit, onLog }: { session: Session; edit: Edit; onLog: (setId: string) => void }) {
+export function KeypadDock({ session, edit, onLog, onPlates }: { session: Session; edit: Edit; onLog: (setId: string) => void; onPlates: (setId: string) => void }) {
+  const { editor, kind } = useDesk();
   const { c } = useTheme();
   const f = useFormat();
   const insets = useSafeAreaInsets();
@@ -33,9 +36,11 @@ export function KeypadDock({ session, edit, onLog }: { session: Session; edit: E
     : field === 'distance' ? unit
     : field === 'count' ? t(library.get().byId.get(e.exerciseId)?.metric === 'floors' ? 'keypad.floors' : 'keypad.steps')
     : t(`keypad.${field}`);
-  const last = matchPrevious(e.sets, lastSets(e.exerciseId, session.routineId))[e.sets.indexOf(set)];
+  const last = matchPrevious(e.sets, lastSets(e.exerciseId, session))[e.sets.indexOf(set)];
   const hints: KeypadHint[] = last ? [{ label: t('keypad.last', { value: f.set(last, e.type) }), onPress: () => editor.fill(last) }] : [];
   const next = editor.after(edit);
+  // An earlier workout has no ticks, so there is nothing to log.
+  const done = set.done || kind === 'past';
   return (
     <View style={{ paddingBottom: insets.bottom, backgroundColor: c.bg }}>
       <Keypad
@@ -44,8 +49,9 @@ export function KeypadDock({ session, edit, onLog }: { session: Session; edit: E
         rest={session.rest && session.rest.endsAt > now ? clock(secondsLeft(session.rest.endsAt, now)) : undefined}
         onKey={editor.press}
         onNext={next ? () => editor.open(edit.setId, next) : undefined}
-        onLog={() => (set.done ? editor.close() : onLog(set.id))}
-        logLabel={set.done ? t('common.done') : undefined}
+        onLog={() => (done ? editor.close() : onLog(set.id))}
+        logLabel={done ? t('common.done') : undefined}
+        onPlates={field === 'weight' && e.equipment === 'barbell' && settings.get().plateCalculator ? () => onPlates(set.id) : undefined}
         onClose={editor.close}
       />
     </View>

@@ -5,6 +5,7 @@ import {
 import { getCalendars, getLocales } from 'expo-localization';
 import type { FigureSpec } from '@log/design/figure';
 import { allExercises, exerciseUse } from '../db/exercises';
+import { allPinnedNotes } from '../db/notes';
 import { countWorkouts, exerciseSessions, type ExerciseSession } from '../db/workouts';
 import { getStore, settings } from './boot';
 import { formatter } from './format';
@@ -13,6 +14,8 @@ import { sessionStore } from './session';
 
 /** The workout in progress. */
 export const live = sessionStore(getStore);
+/** An earlier workout that is being changed. */
+export const past = sessionStore(getStore, 'past');
 
 export const format = resource(() => {
   const place = getLocales()[0];
@@ -32,11 +35,14 @@ export const library = resource(() => {
 });
 export const exerciseUses = resource(() => exerciseUse(getStore()));
 
+/** The pinned note of each exercise that has one. */
+export const pinned = resource(() => allPinnedNotes(getStore()));
+
 /** Goes up whenever saved training changes, for everything worked out from it. */
 let version = 0;
 export const training = resource(() => ({ version, count: countWorkouts(getStore()) }));
 
-const past = new Map<string, ExerciseSession[]>();
+const history = new Map<string, ExerciseSession[]>();
 const records = new Map<string, RecordEvent[]>();
 
 const remembered = <K, V>(map: Map<K, V>, key: K, make: () => V): V => {
@@ -48,7 +54,7 @@ const remembered = <K, V>(map: Map<K, V>, key: K, make: () => V): V => {
 };
 
 /** Every session of one exercise, oldest first. */
-export const sessionsOf = (exerciseId: string): ExerciseSession[] => remembered(past, exerciseId, () => exerciseSessions(getStore(), exerciseId));
+export const sessionsOf = (exerciseId: string): ExerciseSession[] => remembered(history, exerciseId, () => exerciseSessions(getStore(), exerciseId));
 
 /** Every record ever set with an exercise, compared the way the exercise counts its load today. */
 export const recordsOf = (e: Pick<Exercise, 'type' | 'bodyweightFactor' | 'loadEntry'> & { exerciseId: string }): RecordEvent[] =>
@@ -62,9 +68,10 @@ export const recordsIn = (w: Workout): { exerciseId: string; event: RecordEvent 
 /** Call after saved workouts changed. */
 export function trainingChanged(): void {
   version += 1;
-  past.clear();
+  history.clear();
   records.clear();
   exerciseUses.refresh();
+  pinned.refresh();
   training.refresh();
 }
 settings.subscribe(() => {

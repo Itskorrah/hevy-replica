@@ -28,7 +28,7 @@ export function ProofsScreen() {
 
   const rest = async (seconds: number) => {
     if (Number(Platform.Version) >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS');
-    setStatus(startRest(Date.now() + seconds * 1000, 'Rest is over', 'Barbell bench press, 82.5 kg × 8') ? 'Resting' : 'Not available');
+    setStatus(startRest('rest', Date.now() + seconds * 1000, 'Rest is over', 'Barbell bench press, 82.5 kg × 8', 'rest_default_normal') ? 'Resting' : 'Not available');
   };
 
   return (
@@ -38,7 +38,7 @@ export function ProofsScreen() {
           <>
             <Button label="Rest 20 seconds" onPress={() => void rest(20)} />
             <Button label="Rest 90 seconds" onPress={() => void rest(90)} />
-            <Button label="Stop rest" onPress={stopRest} />
+            <Button label="Stop rest" onPress={() => stopRest('rest')} />
           </>
         ) : (
           <>

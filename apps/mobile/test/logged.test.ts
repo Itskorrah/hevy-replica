@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { distance, EXERCISE_TYPES, toWorkout, weight, type SetValues } from '@log/core';
+import { distance, EXERCISE_TYPES, fromWorkout, toWorkout, weight, type Media, type SetValues } from '@log/core';
 import { columnsFor } from '@log/design/table';
 import * as fc from 'fast-check';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { seedExercises } from '../db/exercises';
 import { refusedCount } from '../db/outbox';
 import { ensureSettings } from '../db/settings';
 import { exchange } from '../db/sync';
-import { listWorkouts } from '../db/workouts';
+import { listWorkouts, mediaSent, unsentMedia } from '../db/workouts';
 import { FIELD } from '../lib/format';
 import { sessionStore, type Action } from '../lib/session';
 import { benchExercise } from './fixtures';
@@ -42,7 +42,13 @@ const step = fc.record({
     { weight: 1, arbitrary: fc.record({ do: fc.constant('uncomplete_set' as const) }) },
     { weight: 1, arbitrary: fc.record({ do: fc.constant('type' as const), to: fc.constantFrom('normal' as const, 'warmup' as const, 'failure' as const, 'drop' as const) }) },
     { weight: 2, arbitrary: fc.record({ do: fc.constantFrom('add_set' as const, 'complete_open' as const, 'pause' as const, 'resume' as const, 'delete_set' as const) }) },
+    { weight: 2, arbitrary: fc.record({ do: fc.constantFrom('watch' as const, 'warm_up' as const, 'superset' as const, 'replace' as const, 'remove' as const, 'undo' as const, 'move' as const) }) },
   ),
+});
+/** What the save screen can still change. */
+const ending = fc.record({
+  forgotten: fc.option(fc.nat(3600)), length: fc.option(fc.integer({ min: 60, max: 24 * 3600 })), earlier: fc.option(fc.nat(400 * 24 * 3600)),
+  visibility: fc.constantFrom(null, 'everyone' as const, 'followers' as const, 'private' as const), photos: fc.nat(2), video: fc.boolean(),
 });
 
 describe.skipIf(!havePostgres)('what a person can log', () => {
@@ -55,7 +61,7 @@ describe.skipIf(!havePostgres)('what a person can log', () => {
 
   it('is always taken by the server, and is the same on another phone', async () => {
     let sets = 0;
-    await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 10, maxLength: 60 }), async (steps) => {
+    await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 10, maxLength: 60 }), ending, async (steps, end) => {
       const [a, b] = [phone(), phone()];
       a.clock.now = 1_700_000_000_000;
       const live = sessionStore(() => a);
@@ -66,6 +72,7 @@ describe.skipIf(!havePostgres)('what a person can log', () => {
         const list = live.get().session!.exercises;
         const all = list.flatMap((e) => e.sets);
         const setId = all[pick % Math.max(1, all.length)]?.id ?? '';
+        if (!list.length && act.do !== 'exercise') continue;
         if (act.do === 'exercise') {
           const e = exercises[act.type]!;
           const { id: exerciseId, name, type, equipment, primaryMuscle, secondaryMuscles, bodyweightFactor, loadEntry } = e;
@@ -81,14 +88,35 @@ describe.skipIf(!havePostgres)('what a person can log', () => {
         else if (act.do === 'type') send({ type: 'set_type', setId, to: act.to });
         else if (act.do === 'add_set') send({ type: 'add_set', exerciseId: list[pick % list.length]!.id, setId: randomUUID() });
         else if (act.do === 'complete_set' || act.do === 'uncomplete_set' || act.do === 'delete_set') send({ type: act.do, setId });
+        else if (act.do === 'watch') { if (setId) send(pick % 2 ? { type: 'start_watch', setId } : { type: 'stop_watch' }); }
+        else if (act.do === 'warm_up') send({ type: 'warm_up', exerciseId: list[pick % list.length]!.id, sets: [{ id: randomUUID(), weight: weight(40, 'kg'), reps: 5 }] });
+        else if (act.do === 'superset') send({ type: 'superset', ids: list.filter((_, i) => (pick >> i) % 2).map((e) => e.id) });
+        else if (act.do === 'replace') { const { id, sets: _s, ...exercise } = list[pick % list.length]!; send({ type: 'replace_exercise', id, by: { id: randomUUID(), exercise, restSeconds: 60, sets: [{ id: randomUUID(), reps: 5, weight: weight(50, 'kg'), durationS: 30 }] } }); }
+        else if (act.do === 'remove' || act.do === 'undo') {
+          const exercise = list[pick % list.length]!;
+          send({ type: 'remove_exercise', id: exercise.id });
+          if (act.do === 'undo') send({ type: 'restore_exercise', to: list.indexOf(exercise), exercise });
+        }
+        else if (act.do === 'move') send({ type: 'move_exercise', id: list[0]!.id, to: pick });
         else send({ type: act.do });
       }
-      send({ type: 'finish' });
-      const workout = toWorkout(live.get().session!, { now: a.clock.now, title: 'Anything', localDate: '2026-12-29', bodyWeightKg: null });
+      const { startedAt } = live.get().session!;
+      send({ type: 'finish', endedAt: end.forgotten === null ? undefined : startedAt + end.forgotten * 1000 });
+      if (end.length !== null) send({ type: 'edit_length', durationS: end.length });
+      if (end.earlier !== null) send({ type: 'edit_workout', values: { startedAt: startedAt - end.earlier * 1000 } });
+      const media = [...Array(end.photos).fill('image'), ...(end.video ? ['video'] : [])].map((kind): Media => ({ id: randomUUID(), kind, width: 1600, height: 1200 }));
+      send({ type: 'edit_workout', values: { visibility: end.visibility, media } });
+      const workout = toWorkout(live.get().session!, { now: a.clock.now, title: 'Anything', localDate: '2026-12-29', bodyWeightKg: null, visibility: 'private' });
       fc.pre(workout.exercises.length > 0); // the screen does not save an empty one
       sets += workout.exercises.flatMap((e) => e.sets).length;
       live.complete(workout);
-      const server = pg.server(await pg.account());
+      // Opened to be changed and saved without a change, it is still the same.
+      expect(toWorkout(fromWorkout(workout, a.clock.now), { now: a.clock.now, title: workout.title, localDate: workout.localDate, bodyWeightKg: null, visibility: 'private' })).toEqual(workout);
+      const user = await pg.account();
+      const server = pg.server(user);
+      expect(unsentMedia(a)).toHaveLength(media.length);
+      await exchange(a, server);
+      for (const m of media) mediaSent(a, m.id, workout.id, `${user}/${workout.id}/${m.id}`, null);
       await exchange(a, server);
       expect(a.raw.prepare('select refused from outbox where refused is not null').pluck().all()).toEqual([]);
       expect(refusedCount(a)).toBe(0);

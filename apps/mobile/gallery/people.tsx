@@ -1,4 +1,4 @@
-import { MediaCarousel, PlanCard, sampleFigures, ShareCard, StatRow, WorkoutPost } from '@log/design';
+import { MediaCarousel, MediaTiles, PlanCard, sampleFigures, ShareCard, StatRow, WorkoutPost } from '@log/design';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { finished } from './sample';
@@ -17,6 +17,10 @@ export function Social() {
       <Section title="In your own history" flush><WorkoutPost plain isPrivate author="" when="Saturday 26 December" title="Pull day" stats={stats} muscles={{ chest: 4, triceps: 2, shoulders: 2 }} musclesLabel="Chest, triceps and shoulders" exercises={exercises.slice(0, 2)} likes={0} comments={0} onOpen={nop} /></Section>
       <Section title="Figures with change"><StatRow big stats={[{ label: 'Workouts', value: '14', change: { direction: 'up', text: '3' } }, { label: 'Hours', value: '12.5', change: { direction: 'down', text: '1.5' } }, { label: 'Records', value: '6', change: { direction: 'same', text: 'same' } }]} /></Section>
       <Section title="Media" flush><MediaCarousel items={[{ id: '1', kind: 'photo', state: 'loading', alt: 'Photo' }]} height={120} /></Section>
+      <Section title="Media while saving" flush>
+        <MediaTiles items={[]} addLabel="Photo or video" onAdd={() => {}} onOpen={() => {}} onRemove={() => {}} />
+        <MediaTiles items={[{ id: '1', kind: 'photo', alt: 'Photo 1' }, { id: '2', kind: 'video', alt: 'Video' }, { id: '3', kind: 'photo', state: 'failed', alt: 'Photo 2' }]} addLabel="Photo or video" full="Three is the most for one workout." onAdd={() => {}} onOpen={() => {}} onRemove={() => {}} />
+      </Section>
     </>
   );
 }

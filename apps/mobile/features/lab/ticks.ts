@@ -4,7 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
 import { live, timeZone } from '../../lib/data';
 import { addExercises } from '../workout/add';
-import { tickSet } from '../workout/editor';
+import { desks, feedback, tickSet } from '../workout/desk';
 
 const frame = () => new Promise<void>((done) => { requestAnimationFrame(() => done()); });
 const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
@@ -13,7 +13,7 @@ const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
 export function longWorkout(count: number): void {
   live.discard();
   live.begin({ title: 'Timing', timeZone: timeZone() });
-  addExercises(exercises.filter((e) => e.type === 'weight_reps').slice(0, count).map((e) => e.id));
+  addExercises(desks.live, exercises.filter((e) => e.type === 'weight_reps').slice(0, count).map((e) => e.id));
   for (const e of live.get().session?.exercises ?? []) {
     while ((live.get().session?.exercises.find((x) => x.id === e.id)?.sets.length ?? 5) < 5) live.send({ type: 'add_set', exerciseId: e.id, setId: randomUUID() });
     for (const s of live.get().session?.exercises.find((x) => x.id === e.id)?.sets ?? []) live.send({ type: 'edit_set', setId: s.id, values: { weight: weight(60, 'kg'), reps: 8 }, follow: false });
@@ -36,12 +36,12 @@ const EXAMPLES: Record<ExerciseType, Partial<SetValues>> = {
 export function everyType(): void {
   live.discard();
   live.begin({ title: 'Every set type', timeZone: timeZone() });
-  addExercises([...new Map(exercises.map((e) => [e.type, e.id])).values()]);
+  addExercises(desks.live, [...new Map(exercises.map((e) => [e.type, e.id])).values()]);
   for (const e of live.get().session?.exercises ?? []) {
     const set = e.sets[0];
     if (!set) continue;
     live.send({ type: 'edit_set', setId: set.id, values: EXAMPLES[e.type], follow: false });
-    tickSet(set.id, 78);
+    tickSet(desks.live, set.id, 78);
   }
 }
 
@@ -53,7 +53,8 @@ export async function timeTicks(): Promise<string> {
   const write: number[] = [];
   for (const { id } of live.get().session?.exercises.flatMap((e) => e.sets) ?? []) {
     const start = performance.now();
-    tickSet(id, null);
+    // With its sound and vibration, as the button does it.
+    feedback(!!tickSet(desks.live, id, null).record);
     write.push(performance.now() - start);
     await frame();
     await frame();

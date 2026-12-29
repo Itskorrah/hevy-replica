@@ -1,5 +1,5 @@
 import {
-  Avatar, Banner, Button, Chip, ConfirmDialog, EmptyState, ExerciseRow, Header, Icon, IconButton, iconPaths, ListGroup, ListRow, OptionCard, sampleFigures, SearchField, Segmented, Sheet, Skeleton, T, TabBar, TextField, type, useTheme,
+  Avatar, Banner, Button, Chip, ConfirmDialog, EmptyState, ExerciseRow, Header, Icon, IconButton, iconPaths, ListGroup, ListRow, Linked, OptionCard, sampleFigures, SearchField, Segmented, Sheet, Skeleton, Stepper, T, TabBar, TextField, type, useTheme,
   type Colors, type IconName, type Tab, type TypeRole,
 } from '@log/design';
 import { useState } from 'react';
@@ -86,6 +86,7 @@ export function Lists() {
 export function Forms() {
   const [q, setQ] = useState('');
   const [name, setName] = useState('');
+  const [pairs, setPairs] = useState(2);
   return (
     <>
       <Section title="Search"><SearchField value={q} placeholder="Search 420 exercises" onChange={setQ} /><SearchField value="Bench" placeholder="Search" onChange={nop} /></Section>
@@ -95,6 +96,8 @@ export function Forms() {
         <TextField label="Email" value="morgan@" onChange={nop} keyboard="email-address" error="Add the part after @, such as example.com" />
         <TextField label="Notes" value="" onChange={nop} multiline />
       </Section>
+      <Section title="Stepper"><Stepper value={pairs} min={0} max={4} label="Pairs of 20 kg" onChange={setPairs} /><Stepper value={2.5} min={0} max={10} step={0.5} label="Round to" show={(n) => `${n} kg`} onChange={nop} /></Section>
+      <Section title="Notes with a link"><Linked>Elbows in, as in https://example.com/bench. Seat on 4.</Linked></Section>
     </>
   );
 }
@@ -107,6 +110,7 @@ export function States() {
         <Banner kind="offline" title="No connection" detail="Your training is saved on this phone" />
         <Banner kind="warning" title="Rest alerts are off" detail="Turn on notifications to hear them while locked" />
         <Banner kind="error" title="Could not load the feed" action={{ label: 'Try again', onPress: nop }} />
+        <Banner kind="info" from="bottom" title="Set deleted" action={{ label: 'Undo', onPress: nop }} />
         <Banner kind="info" title="Two versions of Push day" detail="It was changed on two devices" action={{ label: 'Compare', onPress: nop }} />
       </Section>
       <Section title="Empty"><EmptyState icon="train" title="No routines yet" detail="Save a workout as a routine, or build one now." action={{ label: 'New routine', onPress: nop }} second={{ label: 'Browse programs', onPress: nop }} /></Section>

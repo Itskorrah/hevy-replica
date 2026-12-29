@@ -4,15 +4,13 @@ import { useRouter } from 'expo-router';
 import { memo } from 'react';
 import { settings } from '../../lib/boot';
 import { figureOf, muscleLoads, recordsIn, today, training } from '../../lib/data';
-import { muscleName } from '../../lib/exercises';
 import { t } from '../../lib/i18n';
 import { useResource } from '../../lib/live';
 import { useFormat } from '../../lib/use';
+import { useMedia } from '../shared/MediaViewer';
+import { musclesText } from './Muscles';
 
 const SHOWN = 3;
-
-export const musclesText = (loads: ReturnType<typeof muscleLoads>): string =>
-  Object.entries(loads).sort(([, a], [, b]) => b - a).map(([m]) => muscleName(m as Parameters<typeof muscleName>[0])).join(', ');
 
 /** One of your own workouts, on Home and under You. */
 export const WorkoutItem = memo(function WorkoutItem({ workout: w, plain }: { workout: Workout; plain?: boolean }) {
@@ -25,8 +23,10 @@ export const WorkoutItem = memo(function WorkoutItem({ workout: w, plain }: { wo
   const records = recordsIn(w);
   const gold = new Set(records.map((r) => r.exerciseId));
   const loads = muscleLoads(w.exercises);
+  const media = useMedia(w.media);
   return (
     <WorkoutPost
+      media={media}
       author={t('history.author')} plain={plain}
       when={t('day.at', { day: f.day(w.localDate, today()), time: f.time(w.startedAt, w.timeZone) })}
       title={w.title} text={w.description || undefined}
