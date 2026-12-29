@@ -10,3 +10,6 @@ export * from './follow.ts';
 export * from './session.ts';
 export * from './check.ts';
 export * from './search.ts';
+export * from './clock.ts';
+export * from './plates.ts';
+export * from './warmup.ts';

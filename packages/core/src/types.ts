@@ -38,6 +38,12 @@ export interface LoggedSet extends SetValues {
   type: SetType;
 }
 
+export const VISIBILITIES = ['private', 'followers', 'everyone'] as const;
+export type Visibility = (typeof VISIBILITIES)[number];
+
+/** A photo or a video. Where its file lives on this phone is worked out from the id and the kind. */
+export interface Media { id: string; kind: 'image' | 'video'; width: number | null; height: number | null }
+
 /** What an exercise was on the day it was logged, so history keeps its meaning after an edit. */
 export interface ExerciseSnapshot {
   exerciseId: string;
@@ -75,6 +81,8 @@ export interface Workout {
   durationS: number;
   /** Stored with the workout, so a later weigh-in never changes the past. */
   bodyWeightKg: number | null;
+  visibility: Visibility;
+  media: Media[];
   exercises: LoggedExercise[];
 }
 
@@ -95,6 +103,17 @@ export interface Rest {
   endsAt: number;
 }
 
+/** The clock behind the header: apart from the sets, and it survives the app being closed. */
+export interface Clock {
+  kind: 'timer' | 'stopwatch';
+  /** Length of a timer. 0 for a stopwatch. */
+  seconds: number;
+  /** Null while paused. */
+  startedAt: number | null;
+  /** What it ran before the last pause. */
+  ranMs: number;
+}
+
 /** The workout in progress. */
 export interface Session {
   id: string;
@@ -108,6 +127,14 @@ export interface Session {
   rest: Rest | null;
   /** Set while the save screen is open, so the app comes back there after being closed. */
   finishing: Finishing | null;
+  /** The stopwatch on the row of a timed set. */
+  watch: { setId: string; startedAt: number } | null;
+  clock: Clock | null;
+  /** Null means the person's default. */
+  visibility: Visibility | null;
+  media: Media[];
+  /** A long silence was answered with "Continue" at this moment. */
+  awakeAt: number | null;
   updatedAt: number;
   exercises: SessionExercise[];
 }

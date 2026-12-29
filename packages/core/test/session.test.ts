@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apply, elapsedMs, sessionTotals, startSession, toWorkout, type Command } from '../src/session.ts';
+import { apply, elapsedMs, FORGOTTEN_MS, fromWorkout, isChanged, isForgotten, lastSetAt, nextSet, sessionTotals, startSession, toWorkout, type Command } from '../src/session.ts';
 import type { ExerciseSnapshot, Session } from '../src/types.ts';
 import { kg } from './fixtures.ts';
 
@@ -145,13 +145,13 @@ describe('time', () => {
 });
 
 describe('finishing', () => {
-  const end = { now: T0 + 600_000, title: 'Push', localDate: '2026-12-29', bodyWeightKg: 80 };
+  const end = { now: T0 + 600_000, title: 'Push', localDate: '2026-12-29', bodyWeightKg: 80, visibility: 'private' as const };
   const lifted = () => run(empty(), add('a'), add('b'), tick('a1'), tick('a3'));
   it('keeps only ticked sets and exercises that have some', () => {
     const w = toWorkout(lifted(), end);
     expect(w.exercises.map((e) => [e.id, e.sets.map((x) => x.id)])).toEqual([['a', ['a1', 'a3']]]);
     expect(w.exercises[0]!.sets[0]).not.toHaveProperty('done');
-    expect(w).toMatchObject({ id: 'w', title: 'Push', durationS: 600, endedAt: T0 + 600_000, localDate: '2026-12-29', bodyWeightKg: 80 });
+    expect(w).toMatchObject({ id: 'w', title: 'Push', durationS: 600, endedAt: T0 + 600_000, localDate: '2026-12-29', bodyWeightKg: 80, visibility: 'private' });
   });
   it('stops the time at Finish, not at Save', () => {
     const s = run(lifted(), { type: 'finish', at: T0 + 300_000 });
@@ -185,7 +185,7 @@ describe('finishing', () => {
 });
 
 describe('what counts as logged', () => {
-  const save = (s: Session, now = T0 + 60_000) => toWorkout(s, { now, title: 'Push', localDate: '2026-12-29', bodyWeightKg: null });
+  const save = (s: Session, now = T0 + 60_000) => toWorkout(s, { now, title: 'Push', localDate: '2026-12-29', bodyWeightKg: null, visibility: 'private' });
   it('leaves out a ticked set that was emptied or mistyped afterwards, and counts it as open', () => {
     const s = run(empty(), add('a'), tick('a1'), tick('a2'), tick('a3'),
       { type: 'edit_set', at: T0, setId: 'a1', values: { reps: null }, follow: false }, { type: 'edit_set', at: T0, setId: 'a2', values: { weight: kg(8000) }, follow: false });
@@ -200,5 +200,110 @@ describe('what counts as logged', () => {
   it('never makes a workout longer than a day, for someone who forgot to finish', () => {
     const s = run(empty(), add('a'), tick('a1'), { type: 'finish', at: T0 + 60 * 3_600_000 });
     expect(save(s).durationS).toBe(24 * 3600);
+  });
+});
+
+describe('replacing, undo and supersets', () => {
+  const ids = (s: Session) => s.exercises.map((e) => e.id).join('');
+  const groups = (s: Session) => s.exercises.map((e) => e.supersetGroup);
+  const by: Command = { type: 'replace_exercise', at: T0, id: 'b', by: { id: 'x', exercise: { ...bench, exerciseId: 'dip' }, restSeconds: 60, sets: [{ id: 'x1' }] } };
+
+  it('puts another exercise in the same place and in the same superset', () => {
+    const s = run(empty(), add('a'), add('b'), add('c'), { type: 'superset', at: T0, ids: ['a', 'b'] }, tick('b1'));
+    const next = apply(s, by);
+    expect(ids(next)).toBe('axc');
+    expect(next.exercises[1]).toMatchObject({ exerciseId: 'dip', supersetGroup: s.exercises[1]!.supersetGroup, restSeconds: 60 });
+    expect(next.rest).toBeNull();
+    expect(apply(next, by)).toBe(next);
+  });
+  it('brings a removed exercise and set back where they were, ticks included, and only once', () => {
+    const s = run(empty(), add('a'), add('b'), tick('a2'));
+    const restoreA: Command = { type: 'restore_exercise', at: T0, to: 0, exercise: s.exercises[0]! };
+    const back = run(s, { type: 'remove_exercise', at: T0, id: 'a' }, restoreA);
+    expect(back.exercises).toEqual(s.exercises);
+    expect(apply(back, restoreA)).toBe(back);
+    const restoreSet: Command = { type: 'restore_set', at: T0, exerciseId: 'a', to: 1, set: find(s, 'a2')! };
+    const again = run(s, { type: 'delete_set', at: T0, setId: 'a2' }, restoreSet);
+    expect(again.exercises).toEqual(s.exercises);
+    expect(apply(again, restoreSet)).toBe(again);
+  });
+  it('makes, changes and ends a superset', () => {
+    const s = run(empty(), add('a'), add('b'), add('c'), { type: 'superset', at: T0, ids: ['a', 'b'] });
+    expect(groups(s)).toEqual([1, 1, null]);
+    const other = apply(s, { type: 'superset', at: T0, ids: ['b', 'c'] });
+    expect(groups(other)[0]).toBeNull();
+    expect(groups(other)[1]).toBe(groups(other)[2]);
+    expect(groups(apply(other, { type: 'superset', at: T0, ids: ['b'] }))).toEqual([null, null, null]);
+  });
+  it('saves no superset of one', () => {
+    const s = run(empty(), add('a'), add('b'), { type: 'superset', at: T0, ids: ['a', 'b'] }, tick('a1'));
+    expect(toWorkout(s, { now: T0, title: 'x', localDate: '2026-01-01', bodyWeightKg: null, visibility: 'private' }).exercises[0]!.supersetGroup).toBeNull();
+  });
+  it('goes on with the partner, then back to the first, then further down', () => {
+    let s = run(empty(), add('a'), add('b'), add('c'), { type: 'superset', at: T0, ids: ['a', 'b'] });
+    const seen: string[] = [];
+    for (let set: string | null = 'a1'; set; set = nextSet(s, set, true)) { seen.push(set); s = apply(s, tick(set)); }
+    expect(seen).toEqual(['a1', 'b1', 'a2', 'b2', 'a3', 'b3', 'c1', 'c2', 'c3']);
+    expect(nextSet(run(empty(), add('a'), add('b'), { type: 'superset', at: T0, ids: ['a', 'b'] }, tick('a1')), 'a1', false)).toBe('a2');
+  });
+  it('puts warm-ups on top and replaces only the ones not done', () => {
+    const warm = (id: string): Command => ({ type: 'warm_up', at: T0, exerciseId: 'a', sets: [{ id, weight: kg(40), reps: 10 }] });
+    const s = run(empty(), add('a'), warm('w1'), warm('w2'));
+    expect(s.exercises[0]!.sets.map((x) => `${x.id}:${x.type}`)).toEqual(['w2:warmup', 'a1:normal', 'a2:normal', 'a3:normal']);
+    expect(run(s, tick('w2'), warm('w3')).exercises[0]!.sets.map((x) => x.id)).toEqual(['w3', 'w2', 'a1', 'a2', 'a3']);
+  });
+});
+
+describe('stopwatch, clock and silence', () => {
+  const start = (setId: string, at = T0): Command => ({ type: 'start_watch', at, setId });
+  it('fills in the time when it stops, also by logging the set or finishing', () => {
+    const s = run(empty(), add('a'), start('a1'));
+    expect(find(apply(s, { type: 'stop_watch', at: T0 + 42_900 }), 'a1')).toMatchObject({ durationS: 42, done: false });
+    expect(find(apply(s, tick('a1', T0 + 30_000)), 'a1')).toMatchObject({ durationS: 30, done: true });
+    expect(find(apply(s, { type: 'finish', at: T0 + 10_000 }), 'a1')?.durationS).toBe(10);
+  });
+  it('runs for one set at a time and ends the rest', () => {
+    const s = run(empty(), add('a'), tick('a1'), start('a2', T0 + 5000));
+    expect(s.rest).toBeNull();
+    const next = apply(s, start('a3', T0 + 15_000));
+    expect(find(next, 'a2')?.durationS).toBe(10);
+    expect(next.watch?.setId).toBe('a3');
+    expect(apply(next, start('a3', T0 + 16_000))).toBe(next);
+  });
+  it('writes nothing after less than a second, and goes with its set', () => {
+    const s = run(empty(), add('a'), start('a1'));
+    expect(find(apply(s, { type: 'stop_watch', at: T0 + 900 }), 'a1')?.durationS).toBeNull();
+    expect(apply(s, { type: 'delete_set', at: T0, setId: 'a1' }).watch).toBeNull();
+    expect(apply(s, { type: 'remove_exercise', at: T0, id: 'a' }).watch).toBeNull();
+  });
+  it('notices a workout nobody touched for twelve hours, once per answer', () => {
+    const s = run(empty(), add('a'), tick('a1', T0 + 1000), { type: 'edit_workout', at: T0 + 5000, values: { note: 'x' } });
+    expect(isForgotten(s, T0 + 5000 + FORGOTTEN_MS - 1)).toBe(false);
+    const late = T0 + 5000 + FORGOTTEN_MS;
+    expect(isForgotten(s, late)).toBe(true);
+    expect(isForgotten(apply(s, { type: 'stay', at: late }), late + 1)).toBe(false);
+    expect(lastSetAt(s)).toBe(T0 + 1000);
+    expect(lastSetAt(empty())).toBeNull();
+    const done = apply(s, { type: 'finish', at: late, endedAt: lastSetAt(s)! });
+    expect(toWorkout(done, { now: late, title: 'x', localDate: '2026-01-01', bodyWeightKg: null, visibility: 'private' })).toMatchObject({ endedAt: T0 + 1000, durationS: 1 });
+  });
+});
+
+describe('opening a saved workout again', () => {
+  it('comes back the same when nothing changes', () => {
+    const s = run(empty(), add('a'), add('b'), { type: 'superset', at: T0, ids: ['a', 'b'] }, tick('a1'), tick('b1'), { type: 'pause', at: T0 + 2000 }, { type: 'resume', at: T0 + 9000 }, { type: 'finish', at: T0 + 60_000 });
+    const saved = toWorkout(s, { now: T0 + 99_000, title: 'Push', localDate: '2026-01-01', bodyWeightKg: 80, visibility: 'followers' });
+    const again = toWorkout(fromWorkout(saved, T0 + 500_000), { now: T0 + 500_000, title: 'Push', localDate: '2026-01-01', bodyWeightKg: 80, visibility: 'private' });
+    expect(again).toEqual(saved);
+  });
+  it('knows whether something was changed, and moves the end with a new start or length', () => {
+    const saved = toWorkout(run(empty(), add('a'), tick('a1'), { type: 'pause', at: T0 + 2000 }, { type: 'resume', at: T0 + 9000 }, { type: 'finish', at: T0 + 60_000 }), { now: T0, title: 'Push', localDate: '2026-01-01', bodyWeightKg: null, visibility: 'private' });
+    const open = fromWorkout(saved, T0 + 500_000);
+    expect(isChanged(open)).toBe(false);
+    const options = { now: T0 + 600_000, title: 'Push', localDate: '2026-01-01', bodyWeightKg: null, visibility: 'private' } as const;
+    const earlier = apply(open, { type: 'edit_workout', at: T0 + 600_000, values: { startedAt: T0 - 10_000 } });
+    expect(isChanged(earlier)).toBe(true);
+    expect(toWorkout(earlier, options)).toMatchObject({ startedAt: T0 - 10_000, endedAt: T0 + 50_000, durationS: 53 });
+    expect(toWorkout(apply(open, { type: 'edit_length', at: T0 + 600_000, durationS: 120 }), options)).toMatchObject({ startedAt: T0, endedAt: T0 + 120_000, durationS: 120 });
   });
 });

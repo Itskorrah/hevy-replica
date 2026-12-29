@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageOn, addDays, localDateOf, restDays, weekStart, weekStreak } from '../src/calendar.ts';
+import { ageOn, addDays, localDateIn, localDateOf, restDays, weekStart, weekStreak } from '../src/calendar.ts';
 
 const MON = 1;
 const SUN = 0;
@@ -51,5 +51,15 @@ describe('ageOn', () => {
   });
   it('handles 29 February', () => {
     expect([ageOn('2008-02-29', '2024-02-28'), ageOn('2008-02-29', '2024-02-29'), ageOn('2008-02-29', '2025-02-28'), ageOn('2008-02-29', '2025-03-01')]).toEqual([15, 16, 16, 17]);
+  });
+});
+
+describe('the day of a workout', () => {
+  it('is the one it was where the person trained', () => {
+    const late = Date.parse('2026-12-29T23:30:00Z');
+    expect(localDateIn(late, 'UTC')).toBe('2026-12-29');
+    expect(localDateIn(late, 'Asia/Tokyo')).toBe('2026-12-30');
+    expect(localDateIn(late, 'America/New_York')).toBe('2026-12-29');
+    expect(localDateIn(late, 'Not/AZone')).toBe(localDateOf(new Date(late)));
   });
 });

@@ -10,6 +10,17 @@ export function localDateOf(moment: Date): string {
   return `${moment.getFullYear()}-${two(moment.getMonth() + 1)}-${two(moment.getDate())}`;
 }
 
+/** The day it was in a time zone. A zone this phone does not know counts as its own. */
+export function localDateIn(at: number, timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(at);
+    const of = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+    return `${of('year')}-${of('month')}-${of('day')}`;
+  } catch {
+    return localDateOf(new Date(at));
+  }
+}
+
 export const addDays = (date: string, days: number): string => fromDay(toDay(date) + days);
 export const daysBetween = (from: string, to: string): number => toDay(to) - toDay(from);
 export const weekdayOf = (date: string): number => weekday(toDay(date));
