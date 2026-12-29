@@ -182,6 +182,7 @@ export function Bench({ session, failed, bodyWeightKg, top, end, dock, ask, onAs
           <ScrollView
             ref={list}
             keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets
             scrollEventThrottle={64}
             onScroll={(e) => { view.current.y = e.nativeEvent.contentOffset.y; }}
             onScrollBeginDrag={() => { moving.current = true; following.current = null; }}

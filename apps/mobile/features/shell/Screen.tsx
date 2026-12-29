@@ -31,6 +31,7 @@ export function Screen({ title, big, onBack, end, children, body, footer, conten
         <Header title={title} big={big} onBack={onBack} end={end} topInset={insets.top} />
         {body ?? <ScrollView
           keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={[{ gap: 16, paddingVertical: 12, paddingBottom: (onBack && !footer && !running ? insets.bottom : 0) + 32 }, contentStyle]}
         >
           {children}

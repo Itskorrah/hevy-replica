@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   planText: { flex: 1 },
   planName: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] },
   badge: { borderRadius: radius.sm, paddingHorizontal: space[2], paddingVertical: 2 },
-  bar: { flexDirection: 'row', alignItems: 'center', height: 160, gap: 3 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 160, gap: 3 },
   sleeve: { width: 44, height: 12, borderTopStartRadius: 3, borderBottomStartRadius: 3 },
   collar: { width: 10, height: 34, borderRadius: 3 },
   plate: { width: 38, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },

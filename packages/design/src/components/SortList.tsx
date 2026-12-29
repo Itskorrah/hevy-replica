@@ -80,7 +80,8 @@ function Line({ item, index, count, height, drag, finger, scroll, still, onMove 
     setLifted(false);
     if (to !== index) onMove(item.id, to);
   };
-  const pan = Gesture.Pan()
+  // From the first touch, or the list itself would take the finger and scroll.
+  const pan = Gesture.Pan().minDistance(0)
     .onStart((e) => {
       if (drag.from.get() >= 0) return;
       drag.startY.set(e.absoluteY);
