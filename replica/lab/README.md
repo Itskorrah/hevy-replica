@@ -46,3 +46,13 @@ were clean afterwards.
 
 **What it does not show.** SIGKILL is a crash or the system closing the app, not a power cut. Digits typed in the last 0.3 seconds before a
 kill can be missing, because typing is saved when it pauses; a ticked set never is.
+
+## Repeated for M2, 2026-12-29
+
+iPhone 17 simulator, release build with the lab. The local server was not reachable, so nothing was sent.
+
+| check | result |
+| --- | --- |
+| 100 kills | nothing lost: 3,391 confirmed writes, 41 saved workouts, 0 problems |
+| tick, 8 exercises (43 ticks) | median 33.3 ms, p95 33.4, longest 117 (the first after the start) |
+| tick, 30 exercises (153 ticks) | median 33.3 ms, p95 33.4, longest 41 |

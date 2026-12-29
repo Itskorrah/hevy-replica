@@ -118,7 +118,8 @@ export const SetRow = memo(function SetRow({ set, columns, layout, focused, draf
     const v = cell(col.key);
     const isFocused = focused === col.key;
     const text = isFocused && draft !== undefined ? draft : v?.text;
-    const ink = done || (isFocused && draft !== undefined);
+    // The numbers of a routine are the plan itself, not a suggestion.
+    const ink = done || set.state === 'plan' || (isFocused && draft !== undefined);
     const large = big && col.key !== 'rpe';
     const spoken = v?.text == null ? s('set.empty') : (v.spoken ?? v.text);
     const heading = 'text' in col.heading ? col.heading.text : s(col.heading.key, col.heading.vars);

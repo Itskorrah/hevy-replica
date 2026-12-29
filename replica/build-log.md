@@ -28,3 +28,7 @@ One line per screen or piece of the foundation. Stage 4, `/replica-build`.
 | tab bar | 2026-12-29 | done | VoiceOver has no tab role, so tabs are buttons on iOS. The side rail for tablets (600 and wider) is missing; screens there use one column of at most 640. |
 | wrong links | 2026-12-29 | done | Own page instead of the framework's. |
 | sync | 2026-12-29 | partial | Workouts, exercise notes, settings and private profile, both ways, later edit wins. Tested with random phones against the real schema. Missing: a second try for refused items after an app update, sign-out and one database per account (M4). |
+| M2 logger | 2026-12-29 | partial | Sheets, notes, plates, supersets, media, editing, settings and rest alerts are built. Kill test and tick timing repeated, see `lab/README.md`. Several states not looked at, Android alarm unproven: list in `HANDOVER.md` section 7. |
+| exercises | 2026-12-29 | done | 508 with steps, mistakes and two drawings, for all nine set types. Replaces the line above. Expert review is open. |
+| S11, S12, S14 | 2026-12-29 | partial | Train tab, editor and routine page are built. Only the empty tab and the editor were looked at. Explore is M8. |
+| S16, S19, S20 | 2026-12-29 | partial | Filters, letter index, close matches, how to, own exercises. Seen in dark only; edit, delete and pictures of own exercises not tried by hand. |

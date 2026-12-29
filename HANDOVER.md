@@ -1,4 +1,4 @@
-# Handover: Stage 4 in progress, milestone M2 is next
+# Handover: Stage 4 in progress, in the middle of M2 and M3
 
 Updated 2026-12-29. Milestones M0 and M1 are done, except the Android alarm proof of M0, which the owner postponed (D47) and which M2 now needs. This file assumes the reader knows nothing about the project. Everything needed is in this repository.
 
@@ -8,7 +8,7 @@ Updated 2026-12-29. Milestones M0 and M1 are done, except the Android alarm proo
 - **Done:** Stage 1 research, Stage 2 architecture and schema, Stage 3 design, and of Stage 4 **M0** (foundations) and **M1** (the thin slice of the core loop).
 - **What works today, on the iPhone simulator:** start an empty workout, add exercises from 59, log every set type they have with our keypad, see last time's values, rest bar and records, minimise, finish, save, and see it on Home, in the history and in the exercise's progress. It works with no network and survives being killed. With an account on the **local** server the training is backed up and appears on a second phone.
 - **Proven for M1:** 100 kills at random moments lost nothing (4,067 confirmed writes, 60 saved workouts). Ticking a set: median 33 ms, slowest 83 ms, in a workout of 150 sets (release build, simulator).
-- **Next:** **M2, the complete logger.** It starts with the postponed Android alarm proof. See section 7.
+- **Next:** close M2 and M3, then M4. The exact list is at "State on 2026-12-29" in section 7.
 - **Parity:** 27.3 of 100, 31 of 84 must-haves.
 - **Not decided yet:** product name, brand, prices and free limits.
 - **Repository:** https://github.com/Itskorrah/hevy-replica, branch `main`, public.
@@ -146,6 +146,25 @@ Stage 4 covers M0 to M9, and the parts of M10 that simulators can show, in the o
 | M8 | an expert's review of the Trainer rules | built and tested, switched off (D24) |
 | M9 | a person who reads reports, a hosted server for push messages | works between two simulators on the local server, social stays off by default |
 | M10 | a real iPhone and Apple Watch | what the simulators can show |
+
+**State on 2026-12-29, after the second chat of the stage. Read this before the rest of the section; where they differ, this is newer.** M2 is built but not closed, M3 is mostly built. Neither has met its "Done when" line. M4 to M10 are not started, apart from what M1 brought.
+
+Left in M2:
+
+1. Look at these on the simulator, once also on `iPhone SE`: keyboard over fields, photos and media viewer, pinned note, replace, rest time picker, RPE column, stopwatch in a row, "Do it again", delete, the unsaved question, forgotten workout, Undo, centred plates, settings in light and large text, the gallery's new pages, the notice above the tab bar.
+2. The Android alarm proof below. It never ran, and the app has never been fully built for Android. The last release build stopped at the JavaScript bundle because the code was half rewritten.
+3. The `clone` column of `features.csv` and `build-log.md` still describe M1 for most logger rows. Bring them up to date from the code.
+
+Left in M3:
+
+1. Routines: the empty Train tab and the editor with rep ranges were seen in dark. Saving, the filled Train tab, folders, sorting, the routine page, starting one, the "update routine" question and "Save as routine" were not tried by hand.
+2. Exercises: library, letter index, search without results, making an own exercise and How to were seen in dark. Edit, duplicate, delete, bring back, and photo or video of an own exercise were not tried.
+3. All of it in light and large text, with screenshots in `replica/clone-screens/`.
+4. `RoutineCard`, `FolderHeader`, `LetterIndex`, `FilterButton`, the rep-range columns and `BodyDiagram` with `onPick` belong in the gallery and in `components.md`.
+
+The library is written in `packages/content/src`: `exercises.ts` (one line each, IDs are permanent), `how.ts` (steps and mistakes per movement pattern) and `poses.ts` (drawings per pattern). `pnpm --filter @log/content preview out.html [from:to] [columns]` draws them all; `pnpm --filter @log/content seed` rewrites `supabase/seed.sql`. After a change raise `CONTENT_VERSION`.
+
+---
 
 **Next is M2, the complete logger.** Its 47 features are in `replica/build-plan.csv`; about half already work or partly work (`features.csv`).
 

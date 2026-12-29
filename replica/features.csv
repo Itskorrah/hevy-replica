@@ -78,21 +78,21 @@ View a past workout,history,must,yes,yes,S25
 Edit a past workout,history,must,yes,no,S26 F37
 Delete a past workout,history,must,yes,no,S25 F37
 Log a workout for a past date,history,must,yes,no,S43 F20
-Copy a past workout into a new session,history,should,yes,no,S25 F08
-Save a past workout as a routine,history,must,yes,no,S25 F08
+Copy a past workout into a new session,history,should,yes,partial,S25 F08; built and unit tested where it calculates; not tried by hand yet
+Save a past workout as a routine,history,must,yes,partial,S25 F08; built and unit tested where it calculates; not tried by hand yet
 PR medals in workout detail,history,must,yes,yes,S25
 Muscle split in workout detail,history,should,yes,partial,S25; body picture; no percentages yet
 Workout history list on profile,history,must,yes,yes,S10
-Create a routine,routines,must,yes,no,S12 F04
-Edit a routine,routines,must,yes,no,S12
-Duplicate a routine,routines,should,yes,no,S11
-Delete a routine,routines,must,yes,no,S11
-Target weight and reps in routines,routines,must,yes,no,S12
-Rep ranges,routines,must,yes,no,S12
-Routine notes per exercise,routines,should,yes,no,S12
-Rest timer stored in the routine,routines,must,yes,no,S12
-Supersets in routines,routines,must,yes,no,S12
-Set types in routines,routines,should,yes,no,S12
+Create a routine,routines,must,yes,partial,S12 F04; editor seen in dark; saving and starting it not tried by hand yet
+Edit a routine,routines,must,yes,partial,S12; built and unit tested where it calculates; not tried by hand yet
+Duplicate a routine,routines,should,yes,partial,S11; built and unit tested where it calculates; not tried by hand yet
+Delete a routine,routines,must,yes,partial,S11; built and unit tested where it calculates; not tried by hand yet
+Target weight and reps in routines,routines,must,yes,partial,S12; editor seen in dark; saving and starting it not tried by hand yet
+Rep ranges,routines,must,yes,partial,S12; editor seen in dark; saving and starting it not tried by hand yet
+Routine notes per exercise,routines,should,yes,partial,S12; built and unit tested where it calculates; not tried by hand yet
+Rest timer stored in the routine,routines,must,yes,partial,S12; built and unit tested where it calculates; not tried by hand yet
+Supersets in routines,routines,must,yes,partial,S12; built and unit tested where it calculates; not tried by hand yet
+Set types in routines,routines,should,yes,partial,S12; built and unit tested where it calculates; not tried by hand yet
 Routine folders,routines,must,yes,no,S11 F09
 Reorder routines and move between folders,routines,must,yes,no,S11
 Start a routine from its detail page,routines,must,yes,no,S14
@@ -101,18 +101,18 @@ Four-routine free limit,routines,should,yes,no,rules section 19; our own limit i
 Program library with filters,library,should,yes,no,S15 F10; our own programs
 Ready-made routines by category,library,should,yes,no,S15
 Save a program as a folder of routines,library,should,yes,no,S15
-Built-in exercise library of 400 or more,exercises,must,yes,partial,S16; our own content; 59 of about 420
+Built-in exercise library of 400 or more,exercises,must,yes,yes,S16; our own content; 508 exercises; text not yet reviewed by an expert
 Search exercises by name,exercises,must,yes,yes,S16
-Filter by equipment and muscle,exercises,must,yes,no,S16
+Filter by equipment and muscle,exercises,must,yes,partial,S16; built; seen in dark only; light and large text not looked at
 Recent exercises first,exercises,should,yes,yes,S16
-Create custom exercises,exercises,must,yes,no,S20 F11
-Photo or video on custom exercises,exercises,could,yes,no,S20
-Edit custom exercises,exercises,must,yes,no,S20
-Delete custom exercises,exercises,must,yes,no,S20
-Duplicate an exercise,exercises,could,yes,no,S19
+Create custom exercises,exercises,must,yes,partial,S20 F11; built; seen in dark only; light and large text not looked at
+Photo or video on custom exercises,exercises,could,yes,partial,S20; built and unit tested where it calculates; not tried by hand yet
+Edit custom exercises,exercises,must,yes,partial,S20; built and unit tested where it calculates; not tried by hand yet
+Delete custom exercises,exercises,must,yes,partial,S20; built and unit tested where it calculates; not tried by hand yet
+Duplicate an exercise,exercises,could,yes,partial,S19; built and unit tested where it calculates; not tried by hand yet
 Seven custom exercise free limit,exercises,should,yes,no,rules section 19; our own limit is a business decision
 Exercise demonstration media,exercises,must,yes,partial,S19; original or licensed only; own drawing in two poses; no movement yet
-Written exercise instructions,exercises,should,yes,no,S19; our own text
+Written exercise instructions,exercises,should,yes,yes,S19; our own text; not yet reviewed by an expert
 Exercise history tab,progress,must,yes,yes,S19 F17
 Exercise progress graphs with metric choice,progress,must,yes,yes,S19; rules section 9
 "Graph periods of 3 months, year and all time",progress,should,yes,no,S19

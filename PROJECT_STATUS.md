@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-29, Stage 4, milestone M2 next.
+Last updated: 2026-12-29, Stage 4, in the middle of M2 and M3.
 
 ## Stages
 
@@ -9,7 +9,7 @@ Last updated: 2026-12-29, Stage 4, milestone M2 next.
 | 1 | Recon | **complete** 2026-12-28 | `replica/recon.md`, `features.csv`, `behaviour-rules.md`, `screens/README.md` |
 | 2 | Architect | **complete** 2026-12-28 | `replica/architecture.md`, `schema.sql`, `schema-test/`, `build-plan.csv` |
 | 3 | Design | **complete** 2026-12-29 | `replica/design/`, `packages/design`, gallery in `apps/mobile` |
-| 4 | Build | **in progress**: M0 (except the Android alarm proof) and M1 done, M2 next | `apps/mobile`, `packages/core`, `packages/content`, `supabase/`, `replica/lab/`, `replica/build-log.md` |
+| 4 | Build | **in progress**: M0 (except the Android alarm proof) and M1 done, M2 and M3 built in part (see `HANDOVER.md` section 7) | `apps/mobile`, `packages/core`, `packages/content`, `supabase/`, `replica/lab/`, `replica/build-log.md` |
 | 5 | Backend | not started | |
 | 6 | Test | not started | |
 | 7 | Diff | not started | |
@@ -120,6 +120,12 @@ Last updated: 2026-12-29, Stage 4, milestone M2 next.
 | D56 | 2026-12-29 | Sign-up in M1 asks for email, password and date of birth only. Username, Apple, Google, forgotten password and legal texts follow in M4 | they need accounts, documents or decisions from the owner |
 | D57 | 2026-12-29 | The logger draws all rows of the workout, not only the visible ones, and only one logger can be open | simple and exact scrolling for the keypad; fast enough for 150 sets on the simulator. Look at it again after measuring on Android |
 | D58 | 2026-12-29 | **Owner's decision:** build the rest of Stage 4 (M2 to M9 and the simulator parts of M10) without stopping between milestones. What needs the owner is built around, marked `partial` and asked at the end | fewer interruptions. The documents are still brought up to date after every milestone, so another chat can take over |
+| D59 | 2026-12-29 | One screen, the bench, serves the running workout, earlier workouts and routines | a change to set rows is made once |
+| D60 | 2026-12-29 | Deleting an own exercise archives it, and it can be brought back. Its type is fixed after saving; duplicating is the way to change it | workouts keep their exercise, and their history keeps its meaning |
+| D61 | 2026-12-29 | "Do it again" copies that day's exercises and values with nothing ticked. Deleting a workout asks first and has no undo. Of two deletions the later counts | predictable, and the same on two phones |
+| D62 | 2026-12-29 | Conflicts between two versions of a routine ignore its place and folder | sorting a list must not bring back old sets |
+| D63 | 2026-12-29 | Photos and videos stay in `Documents/media` and are uploaded after the numbers | a slow upload never holds up a workout |
+| D64 | 2026-12-29 | How to do an exercise is its own first step plus text shared by its movement pattern. Drawings have a side view and a front view | 508 exercises stay consistent and can be reviewed pattern by pattern |
 
 ### Where we differ from the original on purpose
 
@@ -154,4 +160,4 @@ None for Stage 4. Milestone M4 needs decisions from the owner about accounts and
 ## Next steps
 
 1. Owner opens a new chat and pastes the prompt from `HANDOVER.md`, section 11.
-2. Stage 4 goes on with M2, the complete logger. It starts with the Android alarm proof left over from M0. It then runs through to the end of the stage (D58).
+2. Stage 4 goes on with what is left of M2 and M3, listed in `HANDOVER.md` section 7. The Android alarm proof left over from M0 is part of it. It then runs through to the end of the stage (D58).
